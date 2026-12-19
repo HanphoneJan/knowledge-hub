@@ -26,8 +26,11 @@ from __future__ import annotations
 
 import datetime as dt
 import logging
+import secrets
+from urllib.parse import urlencode, urlsplit
 
 from fastapi import APIRouter, Request, status
+from fastapi.responses import RedirectResponse
 from sqlalchemy import func, or_, select
 
 from ...common.auth import (
@@ -49,6 +52,7 @@ from ..rate_limit import (  # noqa: E402 — 同包路由
 )
 from ...common.errors import (
     InvalidRequest,
+    ModelUnavailable,
     RateLimited,
     RegistrationClosed,
     ResourceNotFound,
@@ -60,10 +64,13 @@ from ...common.schemas import (
     CreateKeyResp,
     LoginReq,
     LoginResp,
+    OidcExchangeReq,
+    OidcStatusResp,
     RegisterReq,
     UpdateMeReq,
     UserOut,
 )
+from .. import oidc
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 logger = logging.getLogger(__name__)
@@ -300,6 +307,137 @@ async def update_me(
     await session.commit()
     logger.info("用户 %s 改了资料：email=%s nickname=%s", user.id, user.email, user.nickname)
     return UserOut.model_validate(user)
+
+
+OIDC_STATE_COOKIE = "pkh_oidc_state"
+OIDC_COOKIE_PATH = "/api/v1/auth/oidc"
+
+
+def _public_base() -> str:
+    s = get_settings()
+    base = (s.oidc_public_url or "").strip().rstrip("/")
+    if base:
+        return base
+    parts = urlsplit(s.oidc_redirect_uri or "")
+    if parts.scheme and parts.netloc:
+        return f"{parts.scheme}://{parts.netloc}"
+    return ""
+
+
+@router.get("/oidc/status", response_model=OidcStatusResp, summary="hanphone OIDC 登录是否可用")
+async def oidc_status() -> OidcStatusResp:
+    return OidcStatusResp(
+        enabled=oidc.enabled(),
+        login_url=oidc.provider_login_url(),
+        provider_name="hanphone",
+    )
+
+
+@router.get("/oidc/login", summary="跳转到 hanphone 账号授权页")
+async def oidc_login(request: Request) -> RedirectResponse:
+    if not oidc.enabled():
+        raise InvalidRequest("未配置 hanphone 登录")
+    state, nonce, verifier = oidc.begin_login()
+    try:
+        doc = await oidc.discover()
+    except oidc.OidcError as exc:
+        logger.warning("OIDC 发现失败：%s", exc)
+        raise ModelUnavailable("hanphone 登录服务暂不可用") from exc
+    url = oidc.authorize_url(doc, state, nonce, verifier)
+    resp = RedirectResponse(url, status_code=status.HTTP_302_FOUND)
+    resp.set_cookie(
+        OIDC_STATE_COOKIE,
+        state,
+        max_age=600,
+        httponly=True,
+        samesite="lax",
+        secure=_public_base().startswith("https://") or request.url.scheme == "https",
+        path=OIDC_COOKIE_PATH,
+    )
+    return resp
+
+
+@router.get("/oidc/callback", summary="hanphone OIDC 回调")
+async def oidc_callback(request: Request, session: DbSession) -> RedirectResponse:
+    base = _public_base()
+
+    def fail(reason: str) -> RedirectResponse:
+        resp = RedirectResponse(f"{base}/login?{urlencode({'oidc_error': reason})}", status_code=302)
+        resp.delete_cookie(OIDC_STATE_COOKIE, path=OIDC_COOKIE_PATH)
+        return resp
+
+    if not oidc.enabled():
+        return fail("disabled")
+    q = request.query_params
+    if q.get("error"):
+        return fail("denied")
+    code = (q.get("code") or "").strip()
+    state = (q.get("state") or "").strip()
+    if not code or not state:
+        return fail("invalid")
+    cookie_state = request.cookies.get(OIDC_STATE_COOKIE) or ""
+    if not cookie_state or not secrets.compare_digest(cookie_state, state):
+        return fail("state")
+    pending = oidc.take_pending(state)
+    if pending is None:
+        return fail("expired")
+    try:
+        claims = await oidc.complete_login(code, pending)
+    except oidc.OidcError as exc:
+        logger.warning("OIDC 回调失败：%s", exc)
+        return fail("exchange")
+
+    email = str(claims.get("email") or "").strip().lower()
+    if not email or "@" not in email or len(email) > 254:
+        return fail("email")
+    groups = claims.get("groups")
+    is_admin = isinstance(groups, list) and "ops-admins" in groups
+    display = str(claims.get("name") or claims.get("preferred_username") or email.split("@")[0]).strip()[:64]
+    display = display or "hanphone 用户"
+
+    user = (
+        await session.execute(select(User).where(func.lower(User.email) == email))
+    ).scalar_one_or_none()
+    if user is not None:
+        if not user.is_active:
+            return fail("inactive")
+        if is_admin and user.role != "superadmin":
+            user.role = "superadmin"
+    else:
+        user = User(
+            email=email,
+            password_hash=hash_password(secrets.token_urlsafe(32)),
+            display_name=display,
+            nickname=None,
+            role="superadmin" if is_admin else "user",
+        )
+        session.add(user)
+        await session.flush()
+        ws = Workspace(name=f"{display} 的工作区", description="默认工作区", owner_id=user.id)
+        session.add(ws)
+        await session.flush()
+        session.add(WorkspaceMember(workspace_id=ws.id, user_id=user.id, role="owner"))
+
+    plaintext, prefix = _issue_key(session, user.id, "oidc-login")
+    await session.commit()
+    payload = LoginResp(
+        user=UserOut.model_validate(user), api_key=plaintext, key_prefix=prefix
+    ).model_dump(mode="json")
+    login_code = oidc.put_login_code(payload)
+    resp = RedirectResponse(
+        f"{base}/login?{urlencode({'oidc_code': login_code})}", status_code=302
+    )
+    resp.delete_cookie(OIDC_STATE_COOKIE, path=OIDC_COOKIE_PATH)
+    logger.info("OIDC 登录成功：user_id=%s email=%s", user.id, user.email)
+    return resp
+
+
+@router.post("/oidc/exchange", response_model=LoginResp, summary="用一次性 code 换知识库 API Key")
+async def oidc_exchange(req: OidcExchangeReq) -> LoginResp:
+    payload = oidc.take_login_code(req.code.strip())
+    if payload is None:
+        raise InvalidRequest("登录已过期，请重新登录")
+    return LoginResp.model_validate(payload)
 
 
 @router.get("/keys", response_model=list[ApiKeyOut], summary="列出我的 API Key")

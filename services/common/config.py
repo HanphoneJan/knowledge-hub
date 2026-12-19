@@ -113,6 +113,15 @@ class Settings(BaseSettings):
     #:    或 `seed_dev.py`（直写库），**不需要**留任何 HTTP 后门。
     allow_register: bool = True
 
+    # ---------- hanphone-blog OIDC 登录 ----------
+    #: issuer 留空 = 不启用（登录页只显示知识库本地账号登录）。
+    oidc_issuer: str = ""
+    oidc_client_id: str = "knowledge-hub"
+    oidc_client_secret: str = ""
+    oidc_redirect_uri: str = "https://memory.hanphone.cn/api/v1/auth/oidc/callback"
+    #: 登录完成后浏览器跳回的站点根地址（不含尾部斜杠）。
+    oidc_public_url: str = "https://memory.hanphone.cn"
+
     #: `/docs`（Swagger UI）与 `/openapi.json`：把**完整 API 面**画给任何人，
     #: 包括 MCP 的工具名。调用仍然要 Key，但"摸索"的成本归零了。
     #: ⚠️ 关掉**不影响** `eval/contract_check.py` —— 它读的是 `app.openapi()`

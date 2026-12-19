@@ -70,6 +70,7 @@ PURE_TESTS=(
   tests/test_leg_concurrency.py
   # 展示与协议（纯逻辑 + 无 DB 的 TestClient）
   tests/test_progress_clamp.py
+  tests/test_oidc_login.py
   tests/test_thumb_url.py
   tests/test_key_hash.py
   tests/test_visual_service.py

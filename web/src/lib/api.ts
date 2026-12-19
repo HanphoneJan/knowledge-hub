@@ -33,6 +33,7 @@ import type {
   Location,
   MemberRow,
   Milestone,
+  OidcStatus,
   Page,
   TableJson,
   WorkspaceStats,
@@ -175,6 +176,12 @@ export const api = {
     request<LoginResp>("/auth/register", {
       method: "POST",
       body: JSON.stringify({ email, password, display_name, nickname: nickname || null }),
+    }),
+  oidcStatus: () => request<OidcStatus>("/auth/oidc/status"),
+  oidcExchange: (code: string) =>
+    request<LoginResp>("/auth/oidc/exchange", {
+      method: "POST",
+      body: JSON.stringify({ code }),
     }),
   me: () => request<User>("/auth/me"),
   /** D175：改自己的资料（显示名/昵称/邮箱/密码）。 */

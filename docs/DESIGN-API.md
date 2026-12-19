@@ -116,6 +116,20 @@ POST /api/v1/auth/login
 - 🔑 429 的文案**不说是哪个桶**，也**不说密码对不对**；用户不存在与密码错误都返回 `400 账号或密码不正确`
 
 ```http
+# hanphone-blog OIDC 登录（标准授权码 + PKCE S256；本地账号登录仍保留）
+GET    /api/v1/auth/oidc/status
+       → {"enabled":bool,"login_url":"/api/v1/auth/oidc/login","provider_name":"hanphone"}
+GET    /api/v1/auth/oidc/login     → 302 到 hanphone OIDC 授权页（写 HttpOnly state cookie）
+GET    /api/v1/auth/oidc/callback  → 校验 state/PKCE 换 token → 取 userinfo → 自动建号/按邮箱关联
+                                      → 302 回 /login?oidc_code=<一次性 code>（失败带 oidc_error）
+POST   /api/v1/auth/oidc/exchange  {"code":"..."} → LoginResp（API Key 只在这次响应明文出现）
+```
+
+> **账号映射**：按 `email`（不区分大小写）关联已有知识库账号；没有则自动建个人工作区。
+> hanphone-blog 管理员（`groups` 含 `ops-admins`）映射为知识库 `superadmin`。
+> OIDC 配置：`OIDC_ISSUER` / `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` / `OIDC_REDIRECT_URI` / `OIDC_PUBLIC_URL`。
+
+```http
 GET    /api/v1/auth/keys          → 列表（不含明文，裸数组）
 POST   /api/v1/auth/keys          {"name":"Cursor"} → 新建，返回明文一次
 DELETE /api/v1/auth/keys/{id}     → 吊销

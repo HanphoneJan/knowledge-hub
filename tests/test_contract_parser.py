@@ -77,13 +77,13 @@ def test_decl_path_handles_a_doc_line_with_a_trailing_arrow():
 
 
 def test_endpoint_count_is_stable():
-    """🔑 契约声明 **82** 个端点（D163 +3；D170 +3；D173 用户管理 +3）。
+    """🔑 契约声明 **86** 个端点（D163 +3；D170 +3；D173 用户管理 +3）。
 
     ⚠️ 这条是**故意**把当前数字钉死的：解析器一坏，声明数会变
     （实测覆盖率从 71/72 掉到 58/75，而声明数因为 `?` 后被当成路径而**变大**）。
     无论哪种，数字一变就说明解析器被改过 ⇒ 先看解析器，别急着改契约。
     """
-    assert len(cc.declared_endpoints()) == 82, (
+    assert len(cc.declared_endpoints()) == 86, (
         f"契约端点数变成 {len(cc.declared_endpoints())} 了 —— "
         "先查 `_decl_path` / `_DECL_RE` 是不是被改坏（D151 的回归形状）"
     )
@@ -96,7 +96,7 @@ def test_every_declared_endpoint_matches_an_implemented_one():
     impl = cc.implemented_endpoints()
     missing = sorted(k for k in declared if k not in refused and k not in impl)
     assert not missing, f"契约声明了但没实现：{missing}"
-    assert len(impl) == 81, f"实现的 operation 数变成 {len(impl)} 了"
+    assert len(impl) == 85, f"实现的 operation 数变成 {len(impl)} 了"
     # 反向：被决议"不做"却实现了 —— 那是偏离决议
     assert not [k for k in refused if k in impl], "有端点与「明确不做」的决议相反地实现了"
 

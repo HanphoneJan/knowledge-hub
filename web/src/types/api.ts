@@ -58,6 +58,12 @@ export interface User {
   created_at: string;
 }
 
+export interface OidcStatus {
+  enabled: boolean;
+  login_url: string;
+  provider_name: string;
+}
+
 export interface LoginResp {
   user: User;
   api_key: string;

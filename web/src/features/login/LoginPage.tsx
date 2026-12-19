@@ -1,27 +1,21 @@
 /**
- * 登录 / 注册（D138 · D174）。
+ * 登录 / 注册：优先使用 hanphone-blog（OIDC 授权码 + PKCE），保留知识库本地账号兜底。
  *
- * ## 四条纪律
- *
- * 1. 🔑 **不要每次进页面都 login**（`lib/auth.ts`）：`POST /auth/login` 每次新铸一把 key，
- *    反复登录会把 `api_keys` 表塞满 ⇒ 这里只在**用户主动提交**时调；
- * 2. ⚠️ **失败文案原样显示**：登录失败一律 `400 账号或密码不正确`（不区分用户不存在），
- *    前端**不许**替后端写得"更友好"（那会把探测信号还给攻击者）；
- * 3. ⚠️ 429（限流）带 `Retry-After` —— 如实告诉用户还要等几秒；
- * 4. ⚠️ 注册在 `ALLOW_REGISTER=false` 时对**非本机**返回 403 `REGISTRATION_CLOSED`
- *    （服务端先于限流判定）⇒ 原样显示。
+ * 本地登录纪律：只在用户主动提交时调 login（每次会新铸一把 API Key）；
+ * 失败文案原样显示；429 带 Retry-After。
  */
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { LogIn, UserPlus } from "lucide-react";
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { Alert } from "../../components/ui/alert";
-import { Button } from "../../components/ui/button";
+import { Button, buttonVariants } from "../../components/ui/button";
 import { Card } from "../../components/ui/card";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { Segmented } from "../../components/ui/segmented";
+import { Spinner } from "../../components/ui/spinner";
 import { api, ApiError, errText } from "../../lib/api";
 import { useAuth } from "../../app/auth";
 
@@ -34,19 +28,44 @@ function rateHint(e: unknown): string | null {
   return null;
 }
 
+const OIDC_ERRORS: Record<string, string> = {
+  disabled: "当前未启用 hanphone 登录。",
+  denied: "已取消 hanphone 授权。",
+  invalid: "hanphone 登录回调无效，请重试。",
+  state: "登录会话已失效，请重新点击登录。",
+  expired: "登录等待超时，请重试。",
+  exchange: "无法完成 hanphone 登录，请稍后重试。",
+  email: "hanphone 账号没有可用邮箱，无法登录。",
+  inactive: "账号已停用。",
+};
+
+function oidcErrorText(code: string): string {
+  return OIDC_ERRORS[code] ?? "hanphone 登录失败，请重试。";
+}
+
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { signIn } = useAuth();
+  const from = (location.state as { from?: string } | null)?.from || "/chat";
   const [mode, setMode] = React.useState<"login" | "register">("login");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [displayName, setDisplayName] = React.useState("");
   const [nickname, setNickname] = React.useState("");
   const [err, setErr] = React.useState<string | null>(null);
+  const [oidcErr, setOidcErr] = React.useState<string | null>(null);
+  const [oidcBusy, setOidcBusy] = React.useState(false);
 
-  const loginM = useMutation({
-    mutationFn: () => api.login(email.trim(), password),
-    onSuccess: (r) => {
+  const oidcQ = useQuery({
+    queryKey: ["auth", "oidc-status"],
+    queryFn: () => api.oidcStatus(),
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const applyLogin = React.useCallback(
+    (r: { api_key: string; user: { id: number; email: string; display_name: string; role?: string | null; nickname?: string | null } }) => {
       signIn(r.api_key, {
         id: r.user.id,
         email: r.user.email,
@@ -54,7 +73,54 @@ export function LoginPage() {
         role: r.user.role ?? null,
         nickname: r.user.nickname ?? null,
       });
-      navigate("/chat", { replace: true });
+    },
+    [signIn],
+  );
+
+  // OIDC 回调把一次性 code 放在 URL；StrictMode 会跑两次 effect ⇒ 用 ref 防重复兑换。
+  const handlingOidc = React.useRef(false);
+  React.useEffect(() => {
+    if (handlingOidc.current) return;
+    handlingOidc.current = true;
+    const sp = new URLSearchParams(window.location.search);
+    const code = sp.get("oidc_code");
+    const errCode = sp.get("oidc_error");
+    if (!code && !errCode) return;
+
+    const url = new URL(window.location.href);
+    url.searchParams.delete("oidc_code");
+    url.searchParams.delete("oidc_error");
+    window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+
+    if (errCode) {
+      setOidcErr(oidcErrorText(errCode));
+      return;
+    }
+    setOidcBusy(true);
+    void api
+      .oidcExchange(code as string)
+      .then((r) => {
+        applyLogin(r);
+        let next = from;
+        try {
+          next = sessionStorage.getItem("pkh.oidc.next") || from;
+          sessionStorage.removeItem("pkh.oidc.next");
+        } catch {
+          /* ignore */
+        }
+        navigate(next.startsWith("/") ? next : "/chat", { replace: true });
+      })
+      .catch((e) => {
+        setOidcBusy(false);
+        setOidcErr(errText(e));
+      });
+  }, [applyLogin, from, navigate]);
+
+  const loginM = useMutation({
+    mutationFn: () => api.login(email.trim(), password),
+    onSuccess: (r) => {
+      applyLogin(r);
+      navigate(from, { replace: true });
     },
     onError: (e) => setErr(rateHint(e) ?? errText(e)),
   });
@@ -62,14 +128,8 @@ export function LoginPage() {
   const registerM = useMutation({
     mutationFn: () => api.register(email.trim(), password, displayName.trim(), nickname.trim() || undefined),
     onSuccess: (r) => {
-      signIn(r.api_key, {
-        id: r.user.id,
-        email: r.user.email,
-        display_name: r.user.display_name,
-        role: r.user.role ?? null,
-        nickname: r.user.nickname ?? null,
-      });
-      navigate("/chat", { replace: true });
+      applyLogin(r);
+      navigate(from, { replace: true });
     },
     onError: (e) => setErr(rateHint(e) ?? errText(e)),
   });
@@ -92,6 +152,9 @@ export function LoginPage() {
     [canSubmit, mode, loginM, registerM],
   );
 
+  const oidcEnabled = oidcQ.data?.enabled ?? false;
+  const oidcLoginUrl = oidcQ.data?.login_url ?? "/api/v1/auth/oidc/login";
+
   return (
     <div className="flex min-h-dvh items-center justify-center bg-bg-canvas px-4 py-10">
       <div className="flex w-full max-w-[26rem] flex-col gap-5">
@@ -107,93 +170,127 @@ export function LoginPage() {
         </div>
 
         <Card className="flex flex-col gap-5 rounded-3xl p-6 shadow-xs sm:p-7">
-          <Segmented
-            className="self-center"
-            ariaLabel="登录或注册"
-            value={mode}
-            onChange={(v) => {
-              setMode(v);
-              setErr(null);
-            }}
-            options={[
-              { value: "login", label: "登录", icon: LogIn },
-              { value: "register", label: "注册", icon: UserPlus },
-            ]}
-          />
+          {oidcErr && <Alert tone="danger">{oidcErr}</Alert>}
 
-          <form className="flex flex-col gap-4" onSubmit={submit}>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="login-email">邮箱或昵称</Label>
-              <Input
-                id="login-email"
-                name="username"
-                value={email}
-                autoComplete="username"
-                aria-invalid={err ? true : undefined}
-                aria-describedby={err ? "login-err" : undefined}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={mode === "login" ? "you@example.com 或昵称" : "you@example.com"}
-              />
+          {oidcBusy ? (
+            <div className="flex flex-col items-center gap-3 py-10">
+              <Spinner label="正在完成 hanphone 登录…" />
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="login-pw">密码</Label>
-              <Input
-                id="login-pw"
-                name="password"
-                type="password"
-                value={password}
-                autoComplete={mode === "login" ? "current-password" : "new-password"}
-                aria-invalid={err ? true : undefined}
-                aria-describedby={err ? "login-err" : undefined}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
+          ) : (
+            <>
+              {oidcEnabled && (
+                <>
+                  <a
+                    href={oidcLoginUrl}
+                    onClick={() => {
+                      try {
+                        sessionStorage.setItem("pkh.oidc.next", from);
+                      } catch {
+                        /* ignore */
+                      }
+                    }}
+                    className={buttonVariants({ size: "lg", className: "w-full" })}
+                  >
+                    <LogIn aria-hidden="true" className="size-4" />
+                    使用 hanphone 账号登录
+                  </a>
+                  <div className="flex items-center gap-3 text-2xs text-text-secondary">
+                    <span className="h-px flex-1 bg-border-button" />
+                    或使用知识库账号
+                    <span className="h-px flex-1 bg-border-button" />
+                  </div>
+                </>
+              )}
 
-            {mode === "register" && (
-              <>
+              <Segmented
+                className="self-center"
+                ariaLabel="登录或注册"
+                value={mode}
+                onChange={(v) => {
+                  setMode(v);
+                  setErr(null);
+                }}
+                options={[
+                  { value: "login", label: "登录", icon: LogIn },
+                  { value: "register", label: "注册", icon: UserPlus },
+                ]}
+              />
+
+              <form className="flex flex-col gap-4" onSubmit={submit}>
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="reg-name">显示名</Label>
+                  <Label htmlFor="login-email">邮箱或昵称</Label>
                   <Input
-                    id="reg-name"
-                    name="name"
-                    value={displayName}
-                    autoComplete="name"
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="别人看到的名字"
+                    id="login-email"
+                    name="username"
+                    value={email}
+                    autoComplete="username"
+                    aria-invalid={err ? true : undefined}
+                    aria-describedby={err ? "login-err" : undefined}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={mode === "login" ? "you@example.com 或昵称" : "you@example.com"}
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="reg-nick">昵称（可选，唯一，之后可用它登录）</Label>
+                  <Label htmlFor="login-pw">密码</Label>
                   <Input
-                    id="reg-nick"
-                    value={nickname}
-                    onChange={(e) => setNickname(e.target.value)}
-                    placeholder="例如 zhangsan"
+                    id="login-pw"
+                    name="password"
+                    type="password"
+                    value={password}
+                    autoComplete={mode === "login" ? "current-password" : "new-password"}
+                    aria-invalid={err ? true : undefined}
+                    aria-describedby={err ? "login-err" : undefined}
+                    onChange={(e) => setPassword(e.target.value)}
                   />
                 </div>
-              </>
-            )}
 
-            {err && (
-              <Alert id="login-err" tone="danger">
-                {err}
-              </Alert>
-            )}
+                {mode === "register" && (
+                  <>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="reg-name">显示名</Label>
+                      <Input
+                        id="reg-name"
+                        name="name"
+                        value={displayName}
+                        autoComplete="name"
+                        onChange={(e) => setDisplayName(e.target.value)}
+                        placeholder="别人看到的名字"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="reg-nick">昵称（可选，唯一，之后可用它登录）</Label>
+                      <Input
+                        id="reg-nick"
+                        value={nickname}
+                        onChange={(e) => setNickname(e.target.value)}
+                        placeholder="例如 zhangsan"
+                      />
+                    </div>
+                  </>
+                )}
 
-            <Button type="submit" block disabled={!canSubmit} loading={busy}>
-              {mode === "login" ? "登录" : "注册并登录"}
-            </Button>
-          </form>
+                {err && (
+                  <Alert id="login-err" tone="danger">
+                    {err}
+                  </Alert>
+                )}
 
-          <div className="text-center text-2xs leading-relaxed text-text-secondary">
-            {mode === "login" ? (
-              <>
-                登录凭证只保存在当前浏览器中，<strong className="font-semibold text-text-primary">请勿在共享设备上登录</strong>。
-              </>
-            ) : (
-              <>注册是否开放由管理员决定。</>
-            )}
-          </div>
+                <Button type="submit" block disabled={!canSubmit} loading={busy}>
+                  {mode === "login" ? "登录" : "注册并登录"}
+                </Button>
+              </form>
+
+              <div className="text-center text-2xs leading-relaxed text-text-secondary">
+                {mode === "login" ? (
+                  <>
+                    登录凭证只保存在当前浏览器中，<strong className="font-semibold text-text-primary">请勿在共享设备上登录</strong>。
+                  </>
+                ) : (
+                  <>注册是否开放由管理员决定。</>
+                )}
+              </div>
+            </>
+          )}
         </Card>
       </div>
     </div>

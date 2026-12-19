@@ -169,6 +169,16 @@ class LoginResp(BaseModel):
     key_prefix: str
 
 
+class OidcStatusResp(BaseModel):
+    enabled: bool
+    login_url: str
+    provider_name: str = "hanphone"
+
+
+class OidcExchangeReq(BaseModel):
+    code: str = Field(min_length=16, max_length=128)
+
+
 class CreateKeyReq(BaseModel):
     name: str = Field(min_length=1, max_length=64)
     scopes: list[str] | None = None

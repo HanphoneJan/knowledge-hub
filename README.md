@@ -16,8 +16,8 @@
 
 | | |
 |---|---|
-| 契约 | **82** 个端点声明 / 81 实现 / 1 明确不做；`eval/contract_check.py` 守路径·方法·**参数面** |
-| 测试 | pytest **1337** · 前端 vitest **320** · 三套验收 1b **138** / 1c **218** / 1d **199** |
+| 契约 | **86** 个端点声明 / 85 实现 / 1 明确不做；`eval/contract_check.py` 守路径·方法·**参数面** |
+| 测试 | pytest **1343** · 前端 vitest **320** · 三套验收 1b **138** / 1c **218** / 1d **199** |
 | 检索 | 四条腿 RRF 融合：dense（bge-small-zh）· BM25（自实现）· trgm · **视觉**（colSmol late-interaction 多向量 MaxSim）|
 | 前端 | React 19 + Vite 7 + Tailwind v4；**零 CDN / 零 Web Font**（内网离线可用）|
 | 规模 | services ≈ **25k** 行（90 个模块）· 测试 ≈ **23k** 行（80 个文件）· 前端 ≈ **16k** 行 |
@@ -114,13 +114,13 @@ tail -20 /tmp/pkh_api.log /tmp/pkh_worker.log /tmp/pkh_visual.log   # 三个进�
 
 | | 跑什么 | 为什么这么分 |
 |---|---|---|
-| **本机全量** | `uv run pytest`（1337）· 三套 eval（138 / 218 / 199）· `monitor.py` 十四项 | 需要真实 Postgres(pgvector) + Qdrant + **本地缓存的模型**（`bge-small` ~100MB；视觉腿 colSmol 2.65GB），而本项目有一条硬约束是**模型离线加载** |
+| **本机全量** | `uv run pytest`（1343）· 三套 eval（138 / 218 / 199）· `monitor.py` 十四项 | 需要真实 Postgres(pgvector) + Qdrant + **本地缓存的模型**（`bge-small` ~100MB；视觉腿 colSmol 2.65GB），而本项目有一条硬约束是**模型离线加载** |
 | **CI 门禁** | `bash deploy/ci.sh`：前端 `typecheck + vitest + build` · 契约覆盖率 · **443 项免基础设施单测** | 不需要 DB / 模型 / 一个在跑的服务 / 特定 locale ⇒ 在托管 CI 上**必然**绿灯；把全量塞进 CI 只会得到"视觉腿静默 skipped"的假绿灯 |
 
 🔑 CI 与本地跑的是**同一份**命令（workflow 只是调 `deploy/ci.sh`）：
 
 ```bash
-uv run pytest                  # 1337 项
+uv run pytest                  # 1343 项
 uv run python eval/contract_check.py
 uv run python eval/api_1b_check.py   # 138 项
 uv run python eval/api_1c_check.py   # 218 项
