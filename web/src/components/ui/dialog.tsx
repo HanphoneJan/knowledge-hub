@@ -22,7 +22,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-50 bg-scrim overscroll-contain animate-overlay-in data-[state=closed]:animate-overlay-out",
+      "fixed inset-0 z-50 bg-scrim/80 backdrop-blur-[2px] overscroll-contain animate-overlay-in data-[state=closed]:animate-overlay-out",
       className,
     )}
     {...props}
@@ -43,7 +43,7 @@ const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed start-1/2 top-1/2 z-50 flex max-h-[88vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto overscroll-contain rounded-2xl border-[0.5px] border-border-button bg-bg-component p-5 shadow-lg animate-content-in",
+        "fixed start-1/2 top-1/2 z-50 flex max-h-[88dvh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto overscroll-contain rounded-2xl border border-border-button bg-bg-component p-5 shadow-xl animate-content-in data-[state=closed]:animate-content-out",
         wide ? "max-w-3xl" : "max-w-md",
         className,
       )}
@@ -53,7 +53,7 @@ const DialogContent = React.forwardRef<
       {!hideClose && (
         <DialogPrimitive.Close
           aria-label="关闭"
-          className="absolute end-3 top-3 rounded-md p-1 text-text-secondary transition-colors hover:bg-bg-card hover:text-text-primary"
+          className="absolute end-3 top-3 flex size-8 items-center justify-center rounded-lg text-text-secondary outline-none transition-colors hover:bg-bg-card hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent-primary/25"
         >
           <X aria-hidden="true" className="size-4" />
         </DialogPrimitive.Close>

@@ -114,7 +114,7 @@ export function CreateKbDialog({
           <DialogHeader>
           <DialogTitle>新建知识库</DialogTitle>
           <DialogDescription>
-            来源类型建库时定死，之后不能改 —— 选错就换一个库。
+            来源类型在创建后不可修改。
           </DialogDescription>
         </DialogHeader>
 
@@ -141,6 +141,7 @@ export function CreateKbDialog({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="kb-kind">来源类型</Label>
               <Select
+              className="w-full"
                 id="kb-kind"
                 value={kind}
                 onChange={setKind}
@@ -154,6 +155,7 @@ export function CreateKbDialog({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="kb-vis">可见性</Label>
               <Select
+              className="w-full"
                 id="kb-vis"
                 value={vis}
                 onChange={setVis}
@@ -168,6 +170,7 @@ export function CreateKbDialog({
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="kb-strategy">切分策略</Label>
             <Select
+              className="w-full"
               id="kb-strategy"
               value={strategy}
               onChange={setStrategy}
@@ -187,6 +190,7 @@ export function CreateKbDialog({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="kb-ws">工作区</Label>
               <Select
+              className="w-full"
                 id="kb-ws"
                 value={wsId === null ? "" : String(wsId)}
                 onChange={(v) => setWsId(Number(v))}

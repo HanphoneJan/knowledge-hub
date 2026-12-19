@@ -31,7 +31,7 @@ export function SettingsPage() {
     <Page>
       <PageHeader
         title="设置"
-        meta={<span>{meta?.label ?? ""} · 分区由 ?section= 决定（可分享 / 可后退）</span>}
+        meta={meta?.label ? <span>{meta.label}</span> : undefined}
       />
 
       {!allowed ? (

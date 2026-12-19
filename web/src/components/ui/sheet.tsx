@@ -19,18 +19,20 @@ const SheetContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof SheetPrimitive.Content> & { title: string; side?: "start" | "end" }
 >(({ className, children, title, side = "start", ...props }, ref) => (
   <SheetPrimitive.Portal>
-    <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim animate-overlay-in" />
+    <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim/80 animate-overlay-in data-[state=closed]:animate-overlay-out" />
     <SheetPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed inset-y-0 z-50 flex w-[300px] max-w-[86vw] flex-col border-border-button bg-bg-component shadow-lg",
-        side === "start" ? "start-0 border-e-[0.5px] animate-sheet-in-start" : "end-0 border-s-[0.5px] animate-sheet-in-end",
+        "fixed inset-y-0 z-50 flex w-[300px] max-w-[86vw] flex-col border-border-button bg-bg-component shadow-xl",
+        side === "start"
+          ? "start-0 border-e animate-sheet-in-start data-[state=closed]:animate-sheet-out-start"
+          : "end-0 border-s animate-sheet-in-end data-[state=closed]:animate-sheet-out-end",
         className,
       )}
       {...props}
     >
-      <div className="flex h-12 shrink-0 items-center justify-between border-b-[0.5px] border-border-button px-3">
-        <SheetPrimitive.Title className="text-sm font-medium text-text-primary">
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-border-button px-4">
+        <SheetPrimitive.Title className="text-[15px] font-semibold text-text-primary">
           {title}
         </SheetPrimitive.Title>
         <SheetPrimitive.Close

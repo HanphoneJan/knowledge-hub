@@ -7,11 +7,11 @@
 import { cn } from "../../lib/cn";
 
 const PALETTE = [
-  "bg-[#5c96c8]/15 text-[#2f6f9f]",
-  "bg-[#5ab77e]/15 text-[#2f7b52]",
-  "bg-[#8866d3]/15 text-[#6b46c1]",
-  "bg-[#d98f3f]/15 text-[#a3601c]",
-  "bg-[#c8577f]/15 text-[#a13a5e]",
+  "bg-accent-primary/12 text-accent-primary",
+  "bg-state-success-5 text-state-success",
+  "bg-vis-global/10 text-vis-global",
+  "bg-state-warning-5 text-state-warning",
+  "bg-state-error-5 text-state-error",
 ];
 
 /** 取一个稳定的首字符（中文取首字，英文取首字母，都没有就 `?`）。 */

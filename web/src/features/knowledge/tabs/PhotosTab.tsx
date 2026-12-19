@@ -81,8 +81,7 @@ export function PhotosTab({ kb }: { kb: KbDetail }) {
     <div className="flex flex-col gap-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-2xs text-text-secondary">
-          {total} 张照片 · 第 {page} / {pages} 页 · 每页 {PHOTO_PAGE_SIZE} 张
-          （⚠️ 分页在"按月分组"之前做，所以同一个月可能跨两页）
+          {total} 张照片 · 第 {page} / {pages} 页 · 每页 {PHOTO_PAGE_SIZE} 张（同一个月可能跨两页）
         </div>
         <div className="flex items-center gap-1">
           <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => go(page - 1)}>
@@ -98,7 +97,7 @@ export function PhotosTab({ kb }: { kb: KbDetail }) {
 
       {q.isError && <Alert tone="danger">{errText(q.error)}</Alert>}
       {q.isLoading && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {Array.from({ length: 12 }, (_, i) => (
             <Skeleton key={i} className="aspect-square w-full rounded-xl" />
           ))}
@@ -120,7 +119,7 @@ export function PhotosTab({ kb }: { kb: KbDetail }) {
             {g.month ? `${g.month}` : undatedLabel(g.photos.length)}
             {g.month && <span className="ms-2 text-2xs text-text-secondary">{g.photos.length} 张</span>}
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
             {g.photos.map((p) => (
               <PhotoCell
                 key={p.doc_id}
@@ -137,7 +136,7 @@ export function PhotosTab({ kb }: { kb: KbDetail }) {
           <DialogHeader>
             <DialogTitle className="truncate">{lightbox?.file_name}</DialogTitle>
             <DialogDescription>
-              {lightbox?.date ?? "没有日期（EXIF 与文件名里都抽不到，后端不猜）"} ·{" "}
+              {lightbox?.date ?? "未标注日期"} ·{" "}
               {formatBytes(lightbox?.size_bytes)} · {lightbox?.mime_type ?? "未知类型"}
             </DialogDescription>
           </DialogHeader>
@@ -161,7 +160,7 @@ function PhotoCell({ photo, onOpen }: { photo: PhotoRow; onOpen: () => void }) {
       ref={ref}
       type="button"
       onClick={onOpen}
-      className="group relative aspect-square overflow-hidden rounded-xl border-[0.5px] border-border-button bg-bg-card"
+      className="group relative aspect-square overflow-hidden rounded-xl border border-border-button bg-bg-card outline-none transition-all hover:border-accent-primary/40 focus-visible:ring-2 focus-visible:ring-accent-primary/25"
       title={photo.file_name}
     >
       {blob.url ? (

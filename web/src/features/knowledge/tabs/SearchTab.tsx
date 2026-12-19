@@ -93,7 +93,7 @@ export function SearchTab({ kb }: { kb: KbDetail }) {
 
   return (
     <div className="flex flex-col gap-3.5">
-      <Card className="p-3.5">
+      <Card className="p-4">
         <form onSubmit={run} className="flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <input
@@ -101,7 +101,7 @@ export function SearchTab({ kb }: { kb: KbDetail }) {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={`在「${kb.name}」里搜点什么…`}
               aria-label={`在「${kb.name}」里检索`}
-              className="h-9 min-w-[12rem] flex-1 rounded-xl border-[0.5px] border-border-button bg-bg-input px-3 text-sm text-text-primary outline-none focus-visible:ring-1 focus-visible:ring-accent-primary"
+              className="h-10 min-w-[12rem] flex-1 rounded-xl border border-border-button bg-bg-input px-3.5 text-sm text-text-primary outline-none transition-colors placeholder:text-text-disabled hover:border-border-default focus-visible:border-accent-primary focus-visible:ring-2 focus-visible:ring-accent-primary/20"
             />
             <Select
               ariaLabel="检索模式"
@@ -121,8 +121,7 @@ export function SearchTab({ kb }: { kb: KbDetail }) {
             </Button>
           </div>
           <div className="text-2xs text-text-secondary">
-            {MODES.find((m) => m.value === mode)?.hint} ·
-            检索模式与 top_k 都是契约字段（不是前端自己算的）
+            {MODES.find((m) => m.value === mode)?.hint} · 最多返回 top {topK} 条结果
           </div>
         </form>
       </Card>
@@ -130,11 +129,11 @@ export function SearchTab({ kb }: { kb: KbDetail }) {
       {err && <Alert tone="danger">{err}</Alert>}
 
       {resp && (
-        <div className="flex flex-wrap items-center gap-2 text-2xs text-text-secondary">
+        <div className="flex flex-wrap items-center gap-2 px-1 text-2xs text-text-secondary">
           <span>
-            {resp.total} 条命中 · mode={resp.mode} · 往返 {ms == null ? "-" : `${Math.round(ms)}ms`}
+            {resp.total} 条命中 · {ms == null ? "-" : `${Math.round(ms)}ms`}
           </span>
-          {debug && <span>· 后端 elapsed {JSON.stringify(debug.elapsed)}</span>}
+          <span>· {MODES.find((m) => m.value === resp.mode)?.label ?? resp.mode}</span>
         </div>
       )}
 
@@ -164,15 +163,15 @@ export function SearchTab({ kb }: { kb: KbDetail }) {
 /** 命中卡：文件名 + 引用类型 + RRF 分 + 高亮片段 + 正文（`hit.text`）。 */
 function HitCard({ hit }: { hit: SearchHit }) {
   return (
-    <Card className="flex flex-col gap-2 p-3.5">
+    <Card className="flex flex-col gap-2.5 p-4 transition-colors hover:border-border-default">
       <div className="flex flex-wrap items-center gap-2">
         <span className="truncate text-sm font-medium text-text-primary">{hit.file_name}</span>
         <Badge variant="secondary" size="sm">
           {hit.kind}
         </Badge>
-        <span className="text-2xs text-text-secondary">chunk #{hit.chunk_index}</span>
-        <span className="ms-auto text-2xs text-text-secondary" title="RRF 分：只能用来排序，不是置信度">
-          RRF {hit.score.toFixed(4)}
+        <span className="text-2xs text-text-secondary">片段 #{hit.chunk_index}</span>
+        <span className="ms-auto text-2xs text-text-secondary" title="排序分：只用于排序，不代表置信度">
+          排序分 {hit.score.toFixed(4)}
         </span>
       </div>
 
@@ -187,16 +186,20 @@ function HitCard({ hit }: { hit: SearchHit }) {
       )}
 
       <div className="max-h-64 overflow-y-auto whitespace-pre-wrap text-13 leading-relaxed text-text-primary">
-        {hit.text || "（后端没有返回正文）"}
+        {hit.text || "（暂无正文片段）"}
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-2xs text-text-secondary">
-        <span>{hit.locations?.length ?? 0} 个坐标框</span>
+        {(hit.locations?.length ?? 0) > 0 ? (
+          <span>{hit.locations?.length} 处原文坐标</span>
+        ) : (
+          <span>无原文坐标</span>
+        )}
         {/* ⚠️ 不写「有缩略图」：`thumb_url` 非空**不代表**端点取得回来 ——
             聊天导入 / Office 这类文档 `GET /thumbs/{n}` 会 415（§0.8），
             而那句话正好把"没有页图"说成"有图但没显示"。图在下面，
             加载得到就看得见，加载不到我们静默跳过（415/404 不是错误）。 */}
-        {hit.locations == null && <span>该格式暂无坐标（Office / 聊天片段）</span>}
+        {hit.locations == null && <span>· 该格式不支持原文定位</span>}
       </div>
 
       {showThumb(hit.kind, hit.thumb_url) && hit.thumb_url && (
@@ -269,7 +272,7 @@ function DebugPanel({ debug }: { debug: Omit<DebugResp, "query" | "mode"> }) {
   const slow = slowestLeg(debug.elapsed);
 
   return (
-    <Card className="flex flex-col gap-3 p-3.5">
+    <Card className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center gap-2">
         <SlidersHorizontal aria-hidden="true" className="size-4 text-text-secondary" />
         <span className="text-sm font-medium text-text-primary">检索调试</span>
@@ -287,7 +290,7 @@ function DebugPanel({ debug }: { debug: Omit<DebugResp, "query" | "mode"> }) {
           <div
             key={v.name}
             className={cn(
-              "flex flex-col gap-1 rounded-xl border-[0.5px] p-2.5",
+              "flex flex-col gap-1 rounded-xl border p-2.5",
               v.state === "skipped"
                 ? "border-state-warning/40 bg-state-warning-5"
                 : "border-border-button",
@@ -320,7 +323,7 @@ function DebugPanel({ debug }: { debug: Omit<DebugResp, "query" | "mode"> }) {
 
       {/* RRF 融合表 */}
       {debug.rrf.length > 0 && (
-        <div className="overflow-hidden rounded-xl border-[0.5px] border-border-button">
+        <div className="overflow-hidden rounded-xl border border-border-button">
           <table className="w-full text-2xs">
             <thead className="bg-bg-card text-text-secondary">
               <tr>
@@ -337,7 +340,7 @@ function DebugPanel({ debug }: { debug: Omit<DebugResp, "query" | "mode"> }) {
             </thead>
             <tbody>
               {debug.rrf.slice(0, 20).map((r, i) => (
-                <tr key={r.key} className="border-t-[0.5px] border-border-button">
+                <tr key={r.key} className="border-t border-border-button/70">
                   <td className="px-2 py-1.5 text-text-secondary">{i + 1}</td>
                   <td className="px-2 py-1.5 text-text-primary">
                     #{r.doc_id} / {r.chunk_index}

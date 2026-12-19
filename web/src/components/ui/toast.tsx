@@ -90,13 +90,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
       {/* 每条自己带 role=status / alert（隐式 live region）——
           这里别再套 aria-live，否则读屏会把同一条念两遍。 */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[60] flex flex-col items-center gap-2 px-4">
         {items.map((t) => (
           <div
             key={t.id}
             role={t.tone === "error" ? "alert" : "status"}
             className={cn(
-              "pointer-events-auto flex w-full max-w-md items-start gap-2 rounded-xl border-[0.5px] px-3.5 py-2.5 text-sm shadow-lg",
+              "pointer-events-auto flex w-full max-w-md items-start gap-2 rounded-xl border px-3.5 py-2.5 text-sm shadow-lg",
               TONE_CLS[t.tone],
             )}
           >
@@ -105,7 +105,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               type="button"
               aria-label="关闭提示"
               onClick={() => dismiss(t.id)}
-              className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded text-text-secondary transition-colors hover:bg-bg-card hover:text-text-primary"
+              className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-bg-card hover:text-text-primary"
             >
               <X aria-hidden="true" className="size-3.5" />
             </button>

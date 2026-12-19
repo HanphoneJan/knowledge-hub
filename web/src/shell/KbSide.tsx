@@ -18,7 +18,8 @@ import { EmptyState } from "../components/ui/empty-state";
 import { Keys } from "../app/queryKeys";
 import { PanelGroup, PanelRow, SidePanel } from "./SidePanel";
 import { CreateKbDialog } from "../features/knowledge/CreateKbDialog";
-import { SourceKindBadge, VisibilityBadge, VIS_LABEL } from "../features/knowledge/badges";
+import { SourceKindBadge, VIS_LABEL } from "../features/knowledge/badges";
+import { Button } from "../components/ui/button";
 
 export function KbSide() {
   const navigate = useNavigate();
@@ -54,7 +55,7 @@ export function KbSide() {
       <SidePanel
         top={
           showWs ? (
-            <div className="border-b-[0.5px] border-border-button p-2">
+            <div className="border-b border-border-button p-2.5">
               <div className="px-1 pb-1 text-2xs text-text-secondary">工作区</div>
               <Select
                 ariaLabel="工作区"
@@ -76,7 +77,7 @@ export function KbSide() {
               type="button"
               aria-label="新建知识库"
               onClick={() => setCreating(true)}
-              className="flex size-7 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-bg-card hover:text-text-primary"
+              className="flex size-8 items-center justify-center rounded-lg text-text-secondary outline-none transition-colors hover:bg-bg-card hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent-primary/25"
             >
               <Plus aria-hidden="true" className="size-4" />
             </button>
@@ -91,13 +92,9 @@ export function KbSide() {
             title="这个范围里还没有知识库"
             description="新建一个，然后上传文档或导入聊天记录"
             actions={
-              <button
-                type="button"
-                onClick={() => setCreating(true)}
-                className="rounded-md bg-text-primary px-3 py-1.5 text-xs text-bg-base"
-              >
+              <Button size="sm" onClick={() => setCreating(true)}>
                 新建知识库
-              </button>
+              </Button>
             }
           />
         )}
@@ -115,12 +112,6 @@ export function KbSide() {
               />
             ))}
           </PanelGroup>
-        )}
-        {kbs.length > 0 && (
-          <div className="px-2 pt-2 text-2xs text-text-secondary">
-            可见性：<VisibilityBadge v="private" /> 只有你 ·{" "}
-            <VisibilityBadge v="workspace" /> 工作区 · <VisibilityBadge v="global" /> 所有人
-          </div>
         )}
       </SidePanel>
 

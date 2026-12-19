@@ -30,6 +30,7 @@ import {
 import { EmptyState } from "../../../components/ui/empty-state";
 import { Progress } from "../../../components/ui/progress";
 import { SkeletonTable } from "../../../components/ui/skeleton";
+import { RefreshingContent } from "../../../components/ui/refreshing";
 import { api, errText } from "../../../lib/api";
 import { groupJobsByDoc, hasActiveJob, jobView, type ProgressView } from "../../../lib/progress";
 import {
@@ -227,7 +228,7 @@ export function DocsTab({ kb }: { kb: KbDetail }) {
           </div>
           {!batchSettled(bp) && <Progress value={bp.avgPct / 100} label="本次上传汇总进度" />}
           <div className="text-2xs text-text-secondary">
-            汇总只统计这次上传的 {bp.total} 份；平均值排除失败的那些（CONVENTIONS §3.5）。
+            汇总只统计这次上传的 {bp.total} 份，平均值不计入失败项。
           </div>
         </Card>
       )}
@@ -241,6 +242,7 @@ export function DocsTab({ kb }: { kb: KbDetail }) {
           description="拖文件到上面的框里，或者点「选择文件」。上传后会自动解析、切分、入库。"
         />
       ) : (
+        <RefreshingContent active={docsQ.isFetching}>
         <DocsTable
           rows={docs}
           views={views}
@@ -249,7 +251,7 @@ export function DocsTab({ kb }: { kb: KbDetail }) {
           onDelete={(d) => {
             void confirm({
               title: `把「${d.file_name}」移进回收站？`,
-              description: "这是软删除：30 天内可以恢复（D26）。",
+              description: "文档会移入回收站，30 天内可以恢复。",
               confirmLabel: "移进回收站",
               danger: true,
             }).then((ok) => {
@@ -258,6 +260,7 @@ export function DocsTab({ kb }: { kb: KbDetail }) {
           }}
           onChunks={(d) => setChunksDoc(d)}
         />
+        </RefreshingContent>
       )}
 
       {/* ---------------- 回收站 ---------------- */}
@@ -333,7 +336,7 @@ function TrashSection({
       </div>
 
       <div className="mt-1 text-2xs text-text-secondary">
-        软删的文档保留 30 天；「清空」是本项目唯一不可撤销的操作（会先给你一份预览）。
+        删除的文档会在这里保留 30 天，期间可以恢复。清空回收站前会先显示预览并二次确认。
       </div>
 
       {show && rows.length > 0 && (

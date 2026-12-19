@@ -190,8 +190,7 @@ export function TimelineTab({ kb }: { kb: KbDetail }) {
                 })}
               </div>
               <div className="text-2xs text-text-secondary">
-                颜色深浅 = 当天的消息/照片强度（0~3）。⚠️ 后端返回的 days 是子集
-                （有照片或消息量高的那些天）—— 某个格子没颜色不等于那天没记录。
+                颜色越深表示当天的记录越多；只显示有照片或消息较集中的日子，没颜色不代表当天没有内容。
               </div>
             </>
           )}
@@ -276,7 +275,7 @@ function Anniversaries({ kbId }: { kbId: number }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-1.5 p-3.5 pt-0">
         <div className="text-2xs text-text-secondary">
-          契约原话：纪念日 = 有照片的日子（不是"消息最多的一天"）
+          有照片记录的日子会出现在这里。
         </div>
         {q.isLoading && <SkeletonRows rows={2} />}
         {q.data?.length === 0 && <div className="text-2xs text-text-secondary">还没有带照片的日子。</div>}
@@ -300,7 +299,7 @@ function Milestones({ kbId }: { kbId: number }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-1.5 p-3.5 pt-0">
         <div className="text-2xs text-text-secondary">
-          判据 = 按消息量降序取前 N（不设阈值，可解释的规则）
+          按当天消息量从高到低展示最重要的日子。
         </div>
         {q.isLoading && <SkeletonRows rows={2} />}
         {q.data?.length === 0 && <div className="text-2xs text-text-secondary">还没有可排的日子。</div>}

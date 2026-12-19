@@ -238,7 +238,7 @@ export function ChatPage() {
         busy={busy}
         placeholder={
           kbIds && kbIds.length === 0
-            ? "当前范围里一个库都没选 —— 先在左侧面板顶部选库"
+            ? "还没有选中知识库，请先打开面板选择检索范围"
             : `在「${label}」里问点什么…（Enter 发送，Shift+Enter 换行）`
         }
       />

@@ -10,11 +10,12 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 
 const badgeVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-normal transition-colors outline-none focus:outline-none",
+  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors outline-none focus:outline-none",
   {
     variants: {
       variant: {
         default: "border-transparent bg-bg-card text-text-primary",
+        accent: "border-transparent bg-accent-primary/10 text-accent-primary",
         secondary: "border-transparent bg-bg-card text-text-secondary rounded-md",
         success: "border-transparent bg-state-success-5 text-state-success rounded-md",
         warning: "border-transparent bg-state-warning-5 text-state-warning rounded-md",

@@ -83,7 +83,7 @@ export function KeysSection() {
           <CardHeader className="p-4 pb-2">
             <CardTitle>这把 key 的明文只出现这一次</CardTitle>
             <CardDescription>
-              关掉之后本系统再也查不到它（库里只存前缀 + 哈希，契约 §1）。现在复制到密码管理器，
+              关闭后无法再次查看完整密钥（系统只保存前缀和哈希）。请先复制到密码管理器，
               或者填进 MCP / A2A 客户端配置。
             </CardDescription>
           </CardHeader>

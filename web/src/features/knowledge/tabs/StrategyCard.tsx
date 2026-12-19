@@ -127,13 +127,14 @@ export function StrategyCard({
           </span>
         </div>
         <CardDescription>
-          一个库只用一种切法（单选 profile）。改了之后只对之后摄取的文档生效，不会自动重切。
+          一个库只使用一种切分方式。修改后只对新上传的文档生效，不会自动重新切分已有文档。
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3 p-4 pt-0">
         <div className="flex max-w-[520px] flex-col gap-1.5">
           <Label htmlFor="kb-strategy">切分策略</Label>
           <Select
+              className="w-full"
             id="kb-strategy"
             value={target}
             onChange={(v) => setTarget(v)}
@@ -170,7 +171,7 @@ export function StrategyCard({
         </div>
 
         {stale && (
-          <Alert tone="warning" title="重摄取欠账">
+          <Alert tone="warning" title="部分文档尚未使用当前策略">
             <RichText text={stale} />
           </Alert>
         )}
@@ -178,8 +179,7 @@ export function StrategyCard({
         <div className="flex flex-col gap-2 rounded-xl bg-bg-card p-3">
           <div className="text-13 text-text-primary">让已有文档用上新策略</div>
           <div className="text-2xs text-text-secondary">
-            {plan.text}。⚠️ 重新解析会重新切分并覆盖索引（旧片段被替换），
-            正在解析的文档也会重新排队。
+            {plan.text}。重新解析会重新切分并覆盖索引（旧片段被替换），正在解析的文档也会重新排队。
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -202,8 +202,7 @@ export function StrategyCard({
             </Button>
             {docsQ.isLoading && <span className="text-2xs text-text-secondary">正在数文档…</span>}
             <span className="text-2xs text-text-secondary">
-              <Scissors aria-hidden="true" className="inline size-3" /> chunk_size {kb.chunk_size} ·
-              overlap {kb.chunk_overlap}
+              <Scissors aria-hidden="true" className="inline size-3.5" /> 分块 {kb.chunk_size} · 重叠 {kb.chunk_overlap}
             </span>
           </div>
           {reparseM.isPending && docs.length > 0 && (

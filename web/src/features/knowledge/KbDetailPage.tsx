@@ -112,17 +112,17 @@ export function KbDetailPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="shrink-0 border-b-[0.5px] border-border-button bg-bg-component/80 px-4 pt-4 backdrop-blur sm:px-6">
+      <header className="shrink-0 border-b border-border-button bg-bg-component/90 px-4 pt-5 backdrop-blur sm:px-6">
         <div className="mx-auto w-full max-w-[76rem]">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <div className="flex min-w-0 items-center gap-2">
-                <BookText aria-hidden="true" className="size-4 shrink-0 text-text-secondary" />
-                <h1 className="truncate text-xl font-semibold text-text-primary">{kb.name}</h1>
+            <div className="flex min-w-0 flex-col gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <BookText aria-hidden="true" className="size-5 shrink-0 text-accent-primary" />
+                <h1 className="min-w-0 truncate text-2xl font-semibold tracking-tight text-text-primary">{kb.name}</h1>
                 <VisibilityBadge v={kb.visibility} />
                 <SourceKindBadge kind={kb.source_kind} />
               </div>
-              <div className="flex flex-wrap items-center gap-2 text-sm text-text-secondary">
+              <div className="flex flex-wrap items-center gap-2 text-13 text-text-secondary">
                 <span>{kb.doc_count} 份文档</span>
                 <span className="text-text-disabled">·</span>
                 <span>{kb.chunk_count} 个片段</span>
@@ -133,9 +133,7 @@ export function KbDetailPage() {
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => navigate("/chat")}>
-                用这些库提问
-              </Button>
+              <Button onClick={() => navigate("/chat")}>去对话提问</Button>
             </div>
           </div>
 
@@ -145,14 +143,14 @@ export function KbDetailPage() {
             </div>
           )}
 
-          <div className="mt-3">
+          <div className="mt-4">
             <Tabs value={tab} items={items} className="border-b-0" label="知识库分区" replace />
           </div>
         </div>
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-[76rem] px-4 py-4 sm:px-6">
+        <div className="mx-auto w-full max-w-[76rem] px-4 py-5 sm:px-6 sm:py-6">
           {tab === "docs" && <DocsTab kb={kb} />}
           {tab === "search" && <SearchTab kb={kb} />}
           {tab === "timeline" && <TimelineTab kb={kb} />}

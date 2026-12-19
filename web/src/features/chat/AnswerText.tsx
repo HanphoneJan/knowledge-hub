@@ -82,7 +82,7 @@ function CiteChip({
   const known = refs?.some((r) => r.idx === idx);
   const clickable = !isDangling && !!known && !!onCite;
   const title = isDangling
-    ? `悬空引用：答案引用了不存在的第 ${idx} 条证据（后端 done 帧也报了）`
+    ? `悬空引用：答案引用了不存在的第 ${idx} 条证据`
     : known
       ? `第 ${idx} 条证据`
       : `历史消息只保存了角标编号，没有来源内容（引用需重新提问核验）`;
@@ -103,7 +103,7 @@ function CiteChip({
       onClick={() => clickable && onCite?.(idx)}
       style={isDangling || !known ? undefined : citationColor(idx)}
       className={
-        "mx-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 align-[text-bottom] text-[11px] font-medium transition-[filter] " +
+        "mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 align-[text-bottom] text-2xs font-medium transition-[filter] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/30 " +
         tone
       }
     >

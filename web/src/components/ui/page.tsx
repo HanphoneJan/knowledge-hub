@@ -25,7 +25,7 @@ export function Page({
     width === "read" ? "max-w-[58rem]" : width === "full" ? "max-w-none" : "max-w-[76rem]";
   return (
     <div className={cn("h-full overflow-y-auto", className)}>
-      <div className={cn("mx-auto w-full px-4 py-6 sm:px-8", max)}>{children}</div>
+      <div className={cn("mx-auto w-full px-4 py-6 sm:px-8 sm:py-8", max)}>{children}</div>
     </div>
   );
 }
@@ -45,13 +45,13 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <header className={cn("mb-4", className)}>
+    <header className={cn("mb-6", className)}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex min-w-0 items-center gap-2">
-            <h1 className="truncate text-xl font-semibold text-text-primary">{title}</h1>
+            <h1 className="truncate text-2xl font-semibold tracking-tight text-text-primary">{title}</h1>
           </div>
-          {meta && <div className="flex flex-wrap items-center gap-2 text-sm text-text-secondary">{meta}</div>}
+          {meta && <div className="flex flex-wrap items-center gap-2 text-13 text-text-secondary">{meta}</div>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </div>

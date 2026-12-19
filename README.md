@@ -17,7 +17,7 @@
 | | |
 |---|---|
 | 契约 | **82** 个端点声明 / 81 实现 / 1 明确不做；`eval/contract_check.py` 守路径·方法·**参数面** |
-| 测试 | pytest **1335** · 前端 vitest **316** · 三套验收 1b **138** / 1c **218** / 1d **199** |
+| 测试 | pytest **1335** · 前端 vitest **320** · 三套验收 1b **138** / 1c **218** / 1d **199** |
 | 检索 | 四条腿 RRF 融合：dense（bge-small-zh）· BM25（自实现）· trgm · **视觉**（colSmol late-interaction 多向量 MaxSim）|
 | 前端 | React 19 + Vite 7 + Tailwind v4；**零 CDN / 零 Web Font**（内网离线可用）|
 | 规模 | services ≈ **25k** 行（90 个模块）· 测试 ≈ **23k** 行（80 个文件）· 前端 ≈ **16k** 行 |
@@ -125,7 +125,7 @@ uv run python eval/contract_check.py
 uv run python eval/api_1b_check.py   # 138 项
 uv run python eval/api_1c_check.py   # 218 项
 uv run python eval/api_1d_check.py   # 199 项
-cd web && npm test             # 316 项
+cd web && npm test             # 320 项
 uv run python deploy/monitor.py       # 十四项巡检
 bash deploy/ci.sh              # CI 那一道门禁（本地同款）
 ```
@@ -217,9 +217,10 @@ tests/          pytest
 ## 许可与第三方
 
 - 本项目自身代码：**MIT**（见 [`LICENSE`](./LICENSE)）
-- 前端的设计 token 与部分组件（`button` / `badge` / `card` / `table` / `input` / `textarea`）
-  照搬自 [RAGFlow](https://github.com/infiniflow/ragflow)（**Apache-2.0**）——
+- 前端的部分组件（`button` / `badge` / `card` / `table` / `input` / `textarea`）的原始实现
+  参考自 [RAGFlow](https://github.com/infiniflow/ragflow)（**Apache-2.0**），现已按本项目的设计口径重做外观——
   逐条出处与改动见 [`web/THIRD-PARTY-NOTICES.md`](./web/THIRD-PARTY-NOTICES.md)，
   许可证全文随附在 [`web/THIRD-PARTY-LICENSES/Apache-2.0.txt`](./web/THIRD-PARTY-LICENSES/Apache-2.0.txt)
-- 对话页的交互设计参考 [Open WebUI](https://github.com/open-webui/open-webui)（**只还原设计，未拷代码** ——
+- 对话页的布局参考 [Open WebUI](https://github.com/open-webui/open-webui)（**只参考设计，未拷代码** ——
   它是 SvelteKit，与本项目不同栈）
+- 行为原语使用 [Radix Primitives](https://www.radix-ui.com/primitives)（MIT），动效使用 [Motion](https://motion.dev/)（MIT）

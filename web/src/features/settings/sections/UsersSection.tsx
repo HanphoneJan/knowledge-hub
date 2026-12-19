@@ -92,7 +92,7 @@ export function UsersSection() {
           <div className="flex flex-col gap-1">
             <CardTitle>用户管理</CardTitle>
             <CardDescription>
-              超管能越过三档可见性（D173）；防自锁规则由后端判定，报错会原样显示。
+              超级管理员可以访问所有可见性级别的知识库；不能降级或删除自己。
             </CardDescription>
           </div>
           <Button onClick={() => setCreating(true)}>
@@ -259,7 +259,7 @@ function CreateUserDialog({
         <DialogHeader>
           <DialogTitle>新建用户</DialogTitle>
           <DialogDescription>
-            自助注册关闭后（D138）这是建号的一个入口；也可以在后端用 create_user.py。
+            关闭自助注册后，可以在这里手动创建账号。
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -287,6 +287,7 @@ function CreateUserDialog({
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="nu-role">角色</Label>
             <Select
+              className="w-full"
               id="nu-role"
               value={role}
               onChange={(v) => setRole(v as UserRole)}
@@ -408,7 +409,7 @@ function ResetPasswordDialog({
 
   const m = useMutation({
     mutationFn: () => api.updateUser(user!.id, { new_password: pw }),
-    onSuccess: (u) => onDone(`${u.email} 的密码已重置（不需要旧密码，D175）。`),
+    onSuccess: (u) => onDone(`${u.email} 的密码已重置。`),
     onError: (e) => onError(errText(e)),
   });
 
@@ -418,7 +419,7 @@ function ResetPasswordDialog({
         <DialogHeader>
           <DialogTitle>重置密码 · {user?.email}</DialogTitle>
           <DialogDescription>
-            超管重置不需要旧密码（D175）—— 请用安全渠道把新密码交给对方。
+            重置后无需旧密码，请通过安全渠道把新密码交给对方。
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-1.5">

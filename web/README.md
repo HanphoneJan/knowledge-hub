@@ -1,28 +1,26 @@
 # web/ — 前端
 
-React + Vite 单页应用。照搬/参考的第三方来源见 [`THIRD-PARTY-NOTICES.md`](./THIRD-PARTY-NOTICES.md)。
+React 19 + Vite 7 + TypeScript + **TailwindCSS v4**（`@tailwindcss/vite`，无 PostCSS）单页应用。
+设计口径见 [`DESIGN.md`](./DESIGN.md)；第三方代码与许可见 [`THIRD-PARTY-NOTICES.md`](./THIRD-PARTY-NOTICES.md)。
 
-> **本文定位**：目录、本地工具与实现细节（**权威落点**）。架构与设计意图的概览见
-> [`docs/frontend.md`](../docs/frontend.md)；两边冲突时以本文为准。
-
-React 19 + Vite 7 + TypeScript + **TailwindCSS v4**（`@tailwindcss/vite`，无 PostCSS）。
-组件走 shadcn/ui 模式自建（`src/components/ui/*`），**设计 token 命名与部分组件照搬 RAGFlow**
-（Apache-2.0，见 NOTICE），**对话页与外壳按 Open WebUI 1:1 还原设计**。图标 `lucide-react`，
-数据 `@tanstack/react-query`，路由 `react-router-dom` v7（Radix 只用已装的 dialog/tooltip/label/slot）。
+组件以 shadcn/ui 模式自建（`src/components/ui/*`），行为原语用 **Radix**
+（Dialog / Sheet / Tooltip / Label / Slot / DropdownMenu / Select），动效用 **motion**，
+图标 `lucide-react`，数据 `@tanstack/react-query`，路由 `react-router-dom` v7。
 **运行时零 CDN / 零 Web Font**，内网离线可用。
 
 ```bash
 cd web
 npm install                # ⚠️ 见下方 allowScripts
 npm run dev -- --host 127.0.0.1   # :5173，/api 代理到 :8010
-npm test                   # vitest：核心纯逻辑 + 主题首绘守卫
+npm test                   # vitest：核心纯逻辑 + 主题/设计口径守卫
 npm run typecheck          # tsc --noEmit
 npm run build              # tsc -b && vite build
 ```
 
 ### 目测与巡检（开发工具，不是 e2e 契约）
 
-前端**不维护 DOM/class 契约**，唯一的自动化验收线是**接口对齐**。
+前端**不维护 DOM/class 契约**，唯一的自动化验收线是**接口对齐**，另加一层设计口径静态守卫
+（`src/app/design.test.ts`：色值只在 `styles.css`、最小字号 12px、用户可见文案不含工程语言）。
 留了两个手动工具：
 
 ```bash
@@ -45,38 +43,39 @@ node scripts/smoke.mjs --login                              # 逐路由：空白
 
 ```
 src/
-  styles.css        Tailwind 入口 + RAGFlow 命名的语义 token + `.dark` + `@theme inline` + `@utility`
+  styles.css        Tailwind 入口 + 语义设计 token（白画布 / 品牌蓝 / 发丝边）+ `.dark` + `@theme inline` + `@utility`
   main.tsx / App.tsx  入口：QueryClient + AuthProvider + BrowserRouter + 路由表
   app/             主题（theme.ts + theme.test.ts）/ 登录态（auth.tsx）/ 库范围与工作区（scope.tsx）
-                   / query key 工厂 / 极简 t()
-  shell/           外壳：IconRail（图标栏）+ SidePanel（二级面板）+ ChatSide/KbSide/SettingsSide
+                   / query key 工厂 / 极简 t() / 设计口径守卫（design.test.ts）
+  shell/           外壳：IconRail（桌面图标栏）+ MobileTabBar（移动底部导航）+ SidePanel（二级面板）
+                   + ChatSide/KbSide/SettingsSide
   features/
     chat/          对话页：useAsk（SSE）/ Composer / MessageList / AnswerText / CitationDrawer / PageOverlay
-    knowledge/     知识库：列表 / 详情（tabs: DocsTab·SearchTab·TimelineTab·PhotosTab·KbSettingsTab）
+    knowledge/     知识库：列表（搜索 + 卡片）/ 详情（tabs: DocsTab·SearchTab·TimelineTab·PhotosTab·KbSettingsTab）
                    + strategy.ts（切分策略的前端投影；纯逻辑 + 单测）
     settings/      设置 7 分区：sections.ts 是**唯一**清单 + sections/*
     login/         登录 / 注册
-  components/ui/   Button / Badge / Card / Table / Input / Textarea / Select / Switch / Segmented /
-                   Tabs / Dialog / Sheet / Tooltip / Progress / Skeleton / EmptyState / Alert / Menu /
-                   Avatar / RichText / Spinner / Confirm / Toast / Page(+PageHeader)
+  components/ui/   Button / Badge / Card / Table / Input / Textarea / Select(Radix) / Switch / Segmented /
+                   Tabs / Dialog / Sheet / Tooltip / Progress / Skeleton / RefreshingContent / EmptyState /
+                   Alert / Menu(Radix) / Avatar / RichText / Spinner / Confirm / Toast / Page(+PageHeader)
   lib/             纯逻辑核心（`src/lib/*`：API 客户端、SSE、坐标、时间线…各自带单测）
   types/api.ts     契约的手抄投影（接口对齐的唯一真相）
 ```
 
 ## 样式系统与主题
 
-五条规矩（**只在这一处维护**）：颜色只出现在 `styles.css` 的 `:root`/`.dark` 两段；token 名沿用 RAGFlow；
-原生控件优先；`cn()` 要注册自定义字号；`RichText` 渲染 `**粗体**`；危险动作走 `useConfirm()`、非决策错误走 `useToast()`。
+规矩集中在 `DESIGN.md` 与 `styles.css`：颜色只出现在 `:root` / `.dark` 两段；组件只用语义 utility；
+最小字号 12px；`cn()` 要注册自定义字号；`RichText` 渲染 `**粗体**`；危险动作走 `useConfirm()`、
+非决策错误走 `useToast()`。
 
-本文件只补三点**这套实现特有**的：
+实现上的三点约定：
 
-- `styles.css` 用 `@custom-variant dark (&:where(.dark, .dark *))`：照搬来的 RAGFlow 组件里有 `dark:`
-  变体，而 Tailwind v4 默认把它绑 `prefers-color-scheme` ⇒ 不绑类的话用户手选浅色时那几处还是暗的。
-- 圆角用 **v4 默认刻度**：控件 `rounded-md/lg`、卡片 `rounded-2xl`、气泡与输入条 `rounded-3xl`（24px）。
-- 主题：存储键 `localStorage["pkh.theme"]`（存**意图** `light`/`dark`/`system`）→ 生效开关
-  **`<html class="dark">`**（写入方 `app/theme.ts` + `index.html` 首绘前那段**普通**内联脚本）→
-  `app/theme.test.ts` 6 条守卫扫 `index.html`（那份判定有**两份拷贝**，所以钉住）。
-  🔑 **单一入口**（只在「设置 → 外观」）与**首绘不闪**两条是质量属性，别动。
+- `styles.css` 用 `@custom-variant dark (&:where(.dark, .dark *))`：Tailwind v4 默认把 `dark:` 绑到
+  `prefers-color-scheme`，这里改成类驱动，手动选浅色时才不会被系统带暗。
+- 圆角：控件 `rounded-lg/xl`、卡片 `rounded-2xl`（16px）、气泡与输入条 `rounded-3xl`（24px）。
+- 主题：存储键 `localStorage["pkh.theme"]`（意图 `light`/`dark`/`system`）→ 生效开关
+  **`<html class="dark">`**（写入方 `app/theme.ts` + `index.html` 首绘前**普通**内联脚本）→
+  `app/theme.test.ts` 6 条守卫扫 `index.html`。**单一入口**（设置 → 外观）与**首绘不闪**别动。
 
 ## 必须保住的坑（实现都在 `lib/*` 与功能目录里）
 
@@ -94,18 +93,19 @@ src/
 
 ## 验收
 
-- `npm run typecheck && npm run build` 必须过；`npm test` 必须全绿（当前 **316** 项：纯逻辑单测 + 主题首绘守卫 + 切分策略 + locale 守卫）。
+- `npm run typecheck && npm run build` 必须过；`npm test` 必须全绿（当前 **320** 项：纯逻辑单测 + 主题首绘守卫 + 设计口径守卫 + 切分策略 + locale 守卫）。
 - 接口对齐：`src/types/api.ts` 与 `docs/DESIGN-API.md` 一致；后端 `uv run python eval/contract_check.py` 守路径/方法/参数面。
-- 逐页浅/深**目测**（`scripts/screenshot.mjs`）+ `scripts/smoke.mjs` 无 console error / 无 4xx-5xx。
+- 逐页浅/深 + 移动视口**目测**（`scripts/screenshot.mjs`）+ `scripts/smoke.mjs` 无 console error / 无 4xx-5xx。
 
 ## 已知取舍
 
 - **不引入 pdf.js**：底图用后端渲染的页图，与服务端 `render_page_with_boxes` 的框位同源。代价：页面不能选中文字。
 - **API Key 存 localStorage**（当前鉴权模型就是「每个客户端一把 key」）。**key 等同密码**，别在共享机器上登录。
 - **不自动重登**：每次登录都会新铸一把 key，反复登录会把 `api_keys` 表塞满。只在 401 时清登录态。
-- **零新增依赖**：不引 zustand / i18n / Radix Select / Radix DropdownMenu ——
-  状态用 context、`t()` 自写、下拉用原生 `<select>`、行操作菜单自写（`components/ui/menu.tsx`）。
-- **支持改切分策略与新建工作区**：知识库「设置」tab 有策略卡（六种策略 + "不回溯"提示 +
+- **依赖策略：零无必要依赖，而不是零依赖**。不引 zustand / i18n / 整套 UI 套件；身份/状态用 context，
+  文案 `t()` 自写；但**行为原语用 Radix**（DropdownMenu / Select 等，键盘与焦点管理白送），
+  **动效用 motion**（配合 `useReducedMotion`），不自己手写菜单/下拉/进出场动画。
+- **支持改切分策略与新建工作区**：知识库「设置」页有策略卡（六种策略 + 修改只对新文档生效的提示 +
   `contextual` 没配 LLM 时明说会降级 + `late` 更慢 + `semantic` 对 PDF 不生效 + 「重新解析全部 N 份」的出口），
   设置 →「工作区与成员」可新建工作区。`Kb.chunk_strategy` 是可选的（缺省按默认策略渲染，
   默认值只在 `features/knowledge/strategy.ts::strategyOf()` 落一次）。

@@ -35,12 +35,12 @@ export function EmptyState({
       )}
     >
       {Icon && (
-        <span className={cn("flex items-center justify-center rounded-2xl bg-bg-card text-text-secondary", box)}>
+        <span className={cn("flex items-center justify-center rounded-2xl bg-accent-primary/10 text-accent-primary", box)}>
           <Icon aria-hidden="true" className={iconSize} />
         </span>
       )}
       <div className="flex flex-col gap-1">
-        <div className={cn("font-medium text-text-primary", size === "lg" ? "text-base" : "text-sm")}>
+        <div className={cn("font-semibold text-text-primary", size === "lg" ? "text-lg" : "text-sm")}>
           {title}
         </div>
         {description && (

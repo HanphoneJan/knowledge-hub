@@ -41,7 +41,7 @@ export function Segmented<T extends string>({
       className={cn(
         // ⚠️ `w-fit`：它在 `flex flex-col` 的卡片里会被拉伸成整行宽（flex 交叉轴拉伸），
         // 而分段控件应该是**内容宽**的
-        "inline-flex w-fit items-center gap-0.5 rounded-lg border-[0.5px] border-border-button bg-bg-input p-0.5",
+        "inline-flex w-fit items-center gap-0.5 rounded-xl border border-border-button bg-bg-card p-1",
         className,
       )}
     >
@@ -60,10 +60,10 @@ export function Segmented<T extends string>({
             {...(name ? { [`data-${name}-option`]: o.value } : {})}
             onClick={() => onChange(o.value)}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-[6px] font-normal transition-colors disabled:opacity-50",
-              size === "sm" ? "h-6 px-2 text-xs" : "h-7 px-2.5 text-13",
+              "inline-flex items-center gap-1.5 rounded-lg font-medium transition-colors disabled:opacity-50",
+              size === "sm" ? "h-7 px-2.5 text-xs" : "h-8 px-3 text-13",
               active
-                ? "bg-bg-component text-text-primary shadow-xs"
+                ? "bg-bg-component text-text-primary shadow-xs ring-1 ring-border-button"
                 : "text-text-secondary hover:text-text-primary",
             )}
           >

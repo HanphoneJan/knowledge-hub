@@ -8,6 +8,7 @@
  * 不给一个"看起来能点但点不开"的空壳。
  */
 import { BookOpen, ExternalLink, X } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import * as React from "react";
 
 import { api, errText } from "../../lib/api";
@@ -37,6 +38,7 @@ export function CitationDrawer({
 }) {
   const refs = React.useMemo(() => toRefs(sources), [sources]);
   const toast = useToast();
+  const reduce = useReducedMotion();
   const [active, setActive] = React.useState<number | null>(null);
 
   React.useEffect(() => {
@@ -44,17 +46,21 @@ export function CitationDrawer({
     setActive(focusIdx ?? refs[0]?.idx ?? null);
   }, [open, focusIdx, refs]);
 
-  if (!open) return null;
-
   const current = refs.find((r) => r.idx === active)?.source ?? null;
 
   return (
-    <aside
+    <AnimatePresence>
+      {open && (
+    <motion.aside
       aria-label="引用来源"
-      className="fixed inset-y-0 end-0 z-40 flex w-[min(420px,92vw)] flex-col border-s-[0.5px] border-border-button bg-bg-component shadow-lg"
+      initial={reduce ? false : { x: 28, opacity: 0 }}
+      animate={{ x: 0, opacity: 1 }}
+      exit={reduce ? { opacity: 0 } : { x: 28, opacity: 0 }}
+      transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+      className="fixed inset-y-0 end-0 z-40 flex w-full max-w-[440px] flex-col border-s border-border-button bg-bg-component shadow-xl sm:w-[min(440px,92vw)]"
     >
-      <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b-[0.5px] border-border-button px-3">
-        <div className="flex items-center gap-2 text-sm text-text-primary">
+      <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border-button px-4">
+        <div className="flex items-center gap-2 text-[15px] font-semibold text-text-primary">
           <BookOpen aria-hidden="true" className="size-4 text-text-secondary" />
           引用来源
           {refs.length > 0 && <span className="text-text-secondary">（{refs.length}）</span>}
@@ -67,8 +73,7 @@ export function CitationDrawer({
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
         {history && (
           <Alert tone="info" className="mb-3">
-            这是历史消息：后端只保存了角标编号（chat_messages.citations），没有存来源身份 ——
-            所以这里点不开原文。要核验请重新提问一次。
+            历史消息只保留了引用编号，没有保存原文位置。重新提问一次即可点开核对。
           </Alert>
         )}
 
@@ -76,7 +81,7 @@ export function CitationDrawer({
           <EmptyState
             icon={BookOpen}
             title="这一轮没有引用"
-            description="模型这次没有标注角标，或者检索没有召回证据。"
+            description="这次回答没有标注引用，或者没有检索到相关证据。"
           />
         )}
 
@@ -88,14 +93,14 @@ export function CitationDrawer({
                 type="button"
                 onClick={() => setActive(idx)}
                 className={
-                  "flex w-full flex-col gap-1 rounded-lg border-[0.5px] px-2.5 py-2 text-start transition-colors " +
+                  "flex w-full flex-col gap-1 rounded-xl border px-3 py-2.5 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent-primary/25 " +
                   (active === idx
-                    ? "border-border-default bg-bg-card"
+                    ? "border-accent-primary/40 bg-accent-primary/[0.04]"
                     : "border-transparent hover:bg-bg-card")
                 }
               >
                 <div className="flex items-center gap-2">
-                  <span className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-cite/15 text-[11px] font-medium text-cite">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-cite/12 text-2xs font-medium text-cite">
                     {idx}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-13 text-text-primary">
@@ -114,7 +119,7 @@ export function CitationDrawer({
         )}
 
         {current && (
-          <div className="mt-3 flex flex-col gap-3 border-t-[0.5px] border-border-button pt-3">
+          <div className="mt-3 flex flex-col gap-3 border-t border-border-button pt-3">
             <div className="flex flex-wrap items-center gap-2 text-2xs text-text-secondary">
               <span className="truncate">{current.title || `文档 #${current.doc_id}`}</span>
               <span>· chunk #{current.chunk_index}</span>
@@ -130,9 +135,9 @@ export function CitationDrawer({
             />
 
             <div className="flex flex-col gap-1">
-              <div className="text-2xs text-text-secondary">命中的正文（≤800 字，D77）</div>
-              <div className="max-h-56 overflow-y-auto whitespace-pre-wrap rounded-lg bg-bg-card p-2.5 text-13 leading-relaxed text-text-primary">
-                {current.text || "（后端没有返回正文）"}
+              <div className="text-2xs font-medium text-text-secondary">命中的原文片段</div>
+              <div className="max-h-56 overflow-y-auto whitespace-pre-wrap rounded-xl border border-border-button bg-bg-list p-3 text-13 leading-relaxed text-text-primary">
+                {current.text || "（暂无原文片段）"}
               </div>
             </div>
 
@@ -161,6 +166,8 @@ export function CitationDrawer({
           </div>
         )}
       </div>
-    </aside>
+    </motion.aside>
+      )}
+    </AnimatePresence>
   );
 }

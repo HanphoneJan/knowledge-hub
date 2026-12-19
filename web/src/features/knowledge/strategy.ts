@@ -145,19 +145,19 @@ export function strategyChangeNotice(
   const meta = STRATEGY_META[to];
   const out: string[] = [
     "改策略**只对之后重新摄取的文档生效** —— 已经入库的片段不会自动重切。",
-    "要让已有文档用上新策略，去「文档」tab 对它们点「重新解析」（可以在下面一次重解析全部）。",
+    "要让已有文档用上新策略，去「文档」页对它们点「重新解析」（也可以在下面一次重新解析全部）。",
   ];
   if (meta?.needsLlm && !opts.llmActive) {
     out.push(
-      "⚠️ 这个策略需要外部大模型，而当前**没有生效的 LLM 配置** —— 摄取时会**降级**回递归切分" +
+      "注意：这个策略需要外部大模型，而当前**没有生效的 LLM 配置** —— 摄取时会**降级**回递归切分" +
         "（不会失败，但你也拿不到上下文增强的效果）。先去「设置 → 外部大模型」配好再来。",
     );
   }
   if (meta?.lateEncoding) {
-    out.push("⚠️ Late Chunking 的编码方式不同：整篇前向 + 按 span 池化，**摄取明显更慢**。");
+    out.push("注意：Late Chunking 的编码方式不同：整篇前向 + 按 span 池化，**摄取明显更慢**。");
   }
   if (meta?.pdfStructuralOnly) {
-    out.push("⚠️ 对 PDF 不会执行语义切分（会重排文字、破坏引用坐标）—— 那些文档仍按结构切。");
+    out.push("注意：对 PDF 不会执行语义切分（会重排文字、破坏引用坐标）—— 那些文档仍按结构切。");
   }
   return out;
 }

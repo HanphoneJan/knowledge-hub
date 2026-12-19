@@ -147,7 +147,7 @@ export function LlmSection() {
             )}
           </div>
           <CardDescription>
-            配置落库、立即生效；生成层与 Contextual 切分都读它。API Key 明文只进不出，读回来只有掩码。
+            保存后立即生效，用于回答生成与上下文增强切分。API Key 保存后只显示掩码。
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3 p-4 pt-0">
@@ -160,6 +160,7 @@ export function LlmSection() {
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="llm-provider">provider</Label>
                   <Select
+              className="w-full"
                     id="llm-provider"
                     value={provider}
                     onChange={(v) => setProvider(v as LlmProvider)}
@@ -302,13 +303,12 @@ export function LlmSection() {
         <CardHeader className="p-4 pb-2">
           <CardTitle>默认生成层</CardTitle>
           <CardDescription>
-            provider=extractive 时答案由检索到的原文句子拼装（可核验、无幻觉），
-            并且每条角标都指得到原文；换成外部 LLM 后引用仍要求是合法角标，悬空会被后端拦下。
+            默认的抽取式生成只拼接检索到的原文句子，每条引用都能核对原文；接入外部大模型后仍要求引用指向真实证据。
           </CardDescription>
         </CardHeader>
         <CardContent className="flex items-center gap-2 p-4 pt-0 text-2xs text-text-secondary">
           <Sparkles aria-hidden="true" className="size-3.5" />
-          无论用哪种生成层，检索实现都只有一套（services/retrieval/）。
+          所有知识库共享同一套检索能力。
         </CardContent>
       </Card>
     </div>

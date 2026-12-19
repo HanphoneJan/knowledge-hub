@@ -31,6 +31,7 @@ interface ScopeValue {
   /** 全部可见库（范围选择器 / 文案都要它）。 */
   kbs: Kb[];
   kbsLoading: boolean;
+  kbsFetching: boolean;
   toggle: (id: number) => void;
   isSelected: (id: number) => boolean;
   all: boolean;
@@ -90,6 +91,7 @@ export function ScopeProvider({ children }: { children: React.ReactNode }) {
       setScope,
       kbs,
       kbsLoading: kbsQ.isLoading,
+      kbsFetching: kbsQ.isFetching,
       toggle: (id: number) => setScope(toggleScope(scope, id, allIds)),
       isSelected: (id: number) => isSelected(scope, id),
       all: isAll(scope, allIds),
@@ -99,7 +101,7 @@ export function ScopeProvider({ children }: { children: React.ReactNode }) {
       setWsId,
       kbsInWs: filterKbsByWs(kbs, wsId),
     };
-  }, [scope, setScope, kbs, kbsQ.isLoading, wsId, setWsId]);
+  }, [scope, setScope, kbs, kbsQ.isLoading, kbsQ.isFetching, wsId, setWsId]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

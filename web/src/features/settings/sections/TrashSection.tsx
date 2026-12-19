@@ -108,7 +108,7 @@ export function TrashSection() {
           <div className="flex flex-col gap-1">
             <CardTitle>回收站</CardTitle>
             <CardDescription>
-              软删的库与工作区保留 30 天（D26/D42）。恢复一个库会连带重新摄取它的文档。
+              删除的库和工作区会保留 30 天，期间可以恢复。恢复知识库会重新解析它的文档。
             </CardDescription>
           </div>
           <Button
@@ -145,7 +145,7 @@ export function TrashSection() {
             </>
           )}
           <div className="text-2xs text-text-secondary">
-            ⚠️ 「清空」的范围是我能读且能写的全部库（不传 kb_id），所以预览里的份数可能比你看到的多。
+            清空范围包含你有编辑权限的全部知识库，预览中的数量可能多于当前显示的条目。
           </div>
         </CardContent>
       </Card>
@@ -262,7 +262,7 @@ function TrashGroup({
       </div>
       {kind === "kb" && (
         <div className="text-2xs text-text-secondary">
-          提示：库所在的工作区如果也在回收站里，恢复按钮会变成「先恢复工作区」（顺序依赖，D125）。
+          如果知识库所在的工作区也被删除，需要先恢复工作区，再恢复知识库。
         </div>
       )}
     </div>

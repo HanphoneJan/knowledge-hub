@@ -6,7 +6,7 @@ import { Hint } from "../../components/ui/tooltip";
 import type { SourceKind, Visibility } from "../../types/api";
 
 const VIS: Record<Visibility, { label: string; variant: "secondary" | "warning" | "success"; hint: string }> = {
-  private: { label: "私有", variant: "secondary", hint: "只有创建者能看（D6 三档可见性）" },
+  private: { label: "私有", variant: "secondary", hint: "只有创建者可以查看" },
   workspace: { label: "工作区", variant: "warning", hint: "本工作区全部成员能看" },
   global: { label: "全局", variant: "success", hint: "所有登录用户能看" },
 };

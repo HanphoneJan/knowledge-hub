@@ -14,7 +14,7 @@ const Table = React.forwardRef<
 >(({ className, rootClassName, ...props }, ref) => (
   <div
     className={cn(
-      "relative w-full overflow-auto rounded-2xl bg-bg-card scrollbar-auto",
+      "relative w-full overflow-auto rounded-2xl border border-border-button bg-bg-component scrollbar-auto",
       rootClassName,
     )}
   >
@@ -29,7 +29,7 @@ const TableHeader = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <thead
     ref={ref}
-    className={cn("[&_tr]:border-b-[0.5px] top-0 sticky bg-bg-title z-10", className)}
+    className={cn("sticky top-0 z-10 bg-bg-list [&_tr]:border-b", className)}
     {...props}
   />
 ));
@@ -65,7 +65,7 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      "border-b-[0.5px] border-border-button transition-colors hover:bg-bg-card",
+      "border-b border-border-button/70 transition-colors hover:bg-bg-card/60 last:border-b-0",
       className,
     )}
     {...props}
@@ -80,7 +80,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "first-of-type:pl-6 last-of-type:pr-6 h-11 px-4 text-left align-middle font-normal text-text-secondary [&:has([role=checkbox])]:pr-0",
+      "h-11 whitespace-nowrap px-4 text-left align-middle text-13 font-medium text-text-secondary first-of-type:pl-5 last-of-type:pr-5 [&:has([role=checkbox])]:pr-0",
       className,
     )}
     {...props}
@@ -95,7 +95,7 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      "first-of-type:pl-6 last-of-type:pr-6 px-4 py-3 align-middle [&:has([role=checkbox])]:pr-0 text-text-primary font-normal",
+      "px-4 py-3.5 align-middle font-normal text-text-primary first-of-type:pl-5 last-of-type:pr-5 [&:has([role=checkbox])]:pr-0",
       className,
     )}
     {...props}
@@ -119,7 +119,7 @@ TableCaption.displayName = "TableCaption";
 export function TableEmptyRow({ colSpan, children }: { colSpan: number; children: React.ReactNode }) {
   return (
     <tr className="hover:bg-transparent">
-      <td colSpan={colSpan} className="px-6 py-10 text-center text-sm text-text-secondary">
+      <td colSpan={colSpan} className="px-6 py-12 text-center text-sm text-text-secondary">
         {children}
       </td>
     </tr>

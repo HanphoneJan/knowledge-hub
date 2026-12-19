@@ -32,7 +32,7 @@ function TableGrid({ json }: { json: TableJson }) {
             {json.header.map((h, i) => (
               <th
                 key={i}
-                className="border-[0.5px] border-border-button bg-bg-card px-2 py-1 text-start font-medium text-text-primary"
+                className="border border-border-button bg-bg-card px-2 py-1 text-start font-medium text-text-primary"
               >
                 {h || "\u00a0"}
               </th>
@@ -45,7 +45,7 @@ function TableGrid({ json }: { json: TableJson }) {
               {r.map((cell, ci) => (
                 <td
                   key={ci}
-                  className="border-[0.5px] border-border-button px-2 py-1 align-top text-text-primary"
+                  className="border border-border-button px-2 py-1 align-top text-text-primary"
                 >
                   {cell || "\u00a0"}
                 </td>
@@ -77,7 +77,7 @@ export function ChunksDialog({
         <DialogHeader>
           <DialogTitle className="truncate">{doc?.file_name ?? "片段"}</DialogTitle>
           <DialogDescription>
-            前 100 个片段（chunk_index 升序）。kind 是 chunks 的四种形态，与检索结果的引用类型不是一套。
+            展示解析后的前 100 个片段，按片段序号升序排列。
           </DialogDescription>
         </DialogHeader>
 
@@ -93,7 +93,7 @@ export function ChunksDialog({
           {q.data && q.data.length > 0 && (
             <div className="flex flex-col gap-2">
               {q.data.map((c) => (
-                <div key={c.chunk_index} className="rounded-xl border-[0.5px] border-border-button p-2.5">
+                <div key={c.chunk_index} className="rounded-xl border border-border-button p-3">
                   <div className="mb-1 flex flex-wrap items-center gap-1.5">
                     <Badge variant="secondary" size="sm">
                       #{c.chunk_index}
@@ -109,15 +109,17 @@ export function ChunksDialog({
                           : ""}
                       </Badge>
                     )}
-                    <span className="text-2xs text-text-secondary">
-                      {c.locations?.length ?? 0} 个坐标框
-                    </span>
+                    {(c.locations?.length ?? 0) > 0 && (
+                      <span className="text-2xs text-text-secondary">
+                        {c.locations?.length} 处原文坐标
+                      </span>
+                    )}
                   </div>
                   <div className="whitespace-pre-wrap text-13 leading-relaxed text-text-primary">
                     {c.table_json ? (
                       <TableGrid json={c.table_json} />
                     ) : (
-                      c.content_norm || "（空）"
+                      c.content_norm || "（无文本）"
                     )}
                   </div>
                 </div>

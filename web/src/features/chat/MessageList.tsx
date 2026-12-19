@@ -1,11 +1,9 @@
 /**
- * 消息列（Open WebUI 的阅读列观感）：
- *
- * - **用户**：右对齐 `rounded-3xl` 灰底气泡（`px-4 py-1.5`，最宽 90%）；
- * - **助手**：左**头像** + 正文（**无气泡**，行高 ~1.8）；角标可点；
- * - 居中列 `max-w-[58rem]`，上下留白足。
+ * 消息列：用户右对齐气泡；助手头像 + 正文 + 编号引用；每条回答可复制。
+ * 进入时轻微上浮（motion，尊重 reduced-motion）。
  */
-import { AlertTriangle, Copy, Square } from "lucide-react";
+import { AlertTriangle, Check, Copy, Square } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import * as React from "react";
 
 import { Badge } from "../../components/ui/badge";
@@ -27,23 +25,31 @@ export function MessageList({
   onCite: (turnKey: string, idx: number) => void;
   onRetry?: (question: string) => void;
 }) {
+  const reduce = useReducedMotion();
   return (
     <div className="flex flex-col gap-7 pb-4">
-      {turns.map((t) =>
-        t.role === "user" ? (
-          <UserBubble key={t.key} turn={t} />
-        ) : (
-          <AssistantBlock key={t.key} turn={t} onCite={onCite} onRetry={onRetry} />
-        ),
-      )}
+      {turns.map((t) => (
+        <motion.div
+          key={t.key}
+          initial={reduce ? false : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+        >
+          {t.role === "user" ? (
+            <UserBubble turn={t} />
+          ) : (
+            <AssistantBlock turn={t} onCite={onCite} onRetry={onRetry} />
+          )}
+        </motion.div>
+      ))}
     </div>
   );
 }
 
-/** 助手头像：**品牌标**（而不是首字母"助"）—— Open WebUI 就是自己的标。 */
+/** 助手头像：品牌蓝底 + 同款书页标。 */
 function AssistantAvatar() {
   return (
-    <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-bg-card text-text-primary">
+    <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-primary/10 text-accent-primary">
       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
         <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a1.5 1.5 0 0 0-1.5-1.5h-5A1.5 1.5 0 0 1 4 16z" />
         <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 0 20 16z" />
@@ -55,7 +61,7 @@ function AssistantAvatar() {
 function UserBubble({ turn }: { turn: Turn }) {
   return (
     <div className="flex justify-end">
-      <div className="max-w-[90%] whitespace-pre-wrap rounded-3xl bg-bg-card px-4 py-2 text-sm leading-6 text-text-primary">
+      <div className="max-w-[90%] whitespace-pre-wrap rounded-3xl bg-bg-card px-4 py-2.5 text-sm leading-6 text-text-primary">
         {turn.content}
       </div>
     </div>
@@ -102,9 +108,9 @@ function AssistantBlock({
         {turn.status === "error" && (
           <div
             role="alert"
-            className="mt-2 flex items-center gap-2 rounded-lg bg-state-error-5 px-2.5 py-1.5 text-13 text-state-error"
+            className="mt-2 flex items-center gap-2 rounded-xl bg-state-error-5 px-3 py-2 text-13 text-state-error"
           >
-            <AlertTriangle aria-hidden="true" className="size-3.5 shrink-0" />
+            <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
             <span className="min-w-0 flex-1 truncate">生成中断：{turn.error}</span>
             {onRetry && turn.question && (
               <Button variant="ghost" size="xs" onClick={() => onRetry(turn.question as string)}>
@@ -127,14 +133,14 @@ function AssistantBlock({
               <button
                 type="button"
                 onClick={() => onCite(turn.key, citations[0])}
-                className="text-2xs text-text-secondary transition-colors hover:text-text-primary"
+                className="rounded-md px-1 py-0.5 text-2xs text-text-secondary outline-none transition-colors hover:bg-bg-card hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent-primary/25"
               >
                 {citations.length} 条引用 · 点角标核对原文
               </button>
             )}
             {turn.history && citations.length > 0 && (
-              <Badge variant="secondary" size="sm">
-                历史消息：只有角标编号
+              <Badge variant="secondary" size="sm" title="历史消息不保存引用原文，重新提问即可核验">
+                历史记录 · 引用已归档
               </Badge>
             )}
             {(turn.dangling?.length ?? 0) > 0 && (
@@ -175,11 +181,12 @@ function CopyButton({ text }: { text: string }) {
         });
       }}
       className={cn(
-        "inline-flex size-5 items-center justify-center rounded text-text-disabled transition-colors hover:text-text-primary",
+        "inline-flex h-7 items-center gap-1 rounded-lg px-1.5 text-2xs text-text-secondary outline-none transition-colors hover:bg-bg-card hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent-primary/25",
         ok && "text-state-success",
       )}
     >
-      <Copy aria-hidden="true" className="size-3" />
+      {ok ? <Check aria-hidden="true" className="size-3.5" /> : <Copy aria-hidden="true" className="size-3.5" />}
+      {ok ? "已复制" : "复制"}
     </button>
   );
 }

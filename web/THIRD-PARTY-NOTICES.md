@@ -15,24 +15,25 @@
   的每个拷贝文件头部写明"照搬自谁 + 改了什么"（§4(b) 的 modified-files 声明）；
   ③ 这份清单写明出处与改动（§4(c) 的归属声明）。**不要**在文件头编造上游版权行。
 
-### 逐字照搬的文件（改动只有 import 路径与 Tailwind v4 的写法差异）
+### 源自上游的文件（已在本项目重做外观与交互）
 
 | 我们的文件 | 上游文件 | 实际改动 |
 |---|---|---|
-| `src/components/ui/button.tsx` | `web/src/components/ui/button.tsx` | `cn` 的 import；去掉 react-router 的 `asLink`；`border-0.5` → `border-[0.5px]` |
-| `src/components/ui/badge.tsx` | `web/src/components/ui/badge.tsx` | `cn` 的 import；补一个 `dot`（本项目状态胶囊用） |
-| `src/components/ui/card.tsx` | `web/src/components/ui/card.tsx` | `cn` 的 import；`CardHeader` 的默认内边距 `p-6` → `p-4`（本项目是紧凑卡） |
-| `src/components/ui/table.tsx` | `web/src/components/ui/table.tsx` | `cn` 的 import；`border-b-0.5` → `border-b-[0.5px]`；补 `TableEmptyRow` |
-| `src/components/ui/input.tsx` | `web/src/components/ui/input.tsx` | `cn` 的 import；去掉 `react-i18next` 的 `SearchInput` 包装（保留 prefix/suffix/密码眼睛的逻辑） |
-| `src/components/ui/textarea.tsx` | `web/src/components/ui/textarea.tsx` | `cn` 的 import；`border` → `border-[0.5px]`（`autoSize` 自增高逻辑照搬） |
+| `src/components/ui/button.tsx` | `web/src/components/ui/button.tsx` | `cn` import；去 `asLink`；2026-12 改为品牌蓝主色、统一聚焦环与四态 |
+| `src/components/ui/badge.tsx` | `web/src/components/ui/badge.tsx` | `cn` import；补 `dot`、`accent` 变体；品牌色板 |
+| `src/components/ui/card.tsx` | `web/src/components/ui/card.tsx` | `cn` import；`CardHeader` 紧凑内边距；改为白底 + 1px 发丝边、零投影 |
+| `src/components/ui/table.tsx` | `web/src/components/ui/table.tsx` | `cn` import；补 `TableEmptyRow`；白底卡片 + 表头浅底 + 行 hover |
+| `src/components/ui/input.tsx` | `web/src/components/ui/input.tsx` | `cn` import；去掉 react-i18next 包装；保留 prefix/suffix/密码眼睛逻辑；圆角与聚焦环重做 |
+| `src/components/ui/textarea.tsx` | `web/src/components/ui/textarea.tsx` | `cn` import；保留 `autoSize` 自增高；圆角与聚焦环重做 |
 | `src/shell/SidePanel.tsx` 的行/分组写法 | `web/src/components/ui/*` 的组合方式 | 结构参考，非逐字 |
 
-### 照搬的**设计 token 命名与色值**（`src/styles.css`）
+### 语义 token 名（`src/styles.css`）
 
-RAGFlow 的语义 token 名（`--bg-base` / `--bg-card` / `--bg-input` / `--bg-title` / `--text-primary` /
-`--text-secondary` / `--text-disabled` / `--border-default` / `--border-button` / `--accent-primary` /
-`--state-success|warning|error` / `--background-card` …）与其亮/暗两套色值，直接沿用；
-理由写在该文件头部（照搬来的组件里写的就是这些类名，改名等于逐行改代码）。
+组件里沿用的语义 token 名（`--bg-base` / `--bg-card` / `--bg-input` / `--bg-title` /
+`--text-primary` / `--text-secondary` / `--text-disabled` / `--border-default` /
+`--border-button` / `--accent-primary` / `--state-success|warning|error` …）来自 RAGFlow，
+用作兼容别名；**具体色值与字号已全部换成本项目的设计口径**（白画布 + 发丝边 + 品牌蓝，见
+`web/DESIGN.md`），不再是上游色值。
 
 ### 没有照搬的部分（有意）
 
@@ -47,10 +48,10 @@ RAGFlow 的语义 token 名（`--bg-base` / `--bg-card` / `--bg-input` / `--bg-t
 - 上游：<https://github.com/open-webui/open-webui> · 本地只读参考：`.research/open-webui/`
 - 它是 **SvelteKit**：`.svelte` 源码拷进 React 编不过 ⇒ **只 1:1 还原设计，不拷代码**。
 
-还原了设计的部分（**无代码复制**）：
+参考了设计的部分（**无代码复制**）：
 对话页的顶部细栏、居中阅读列、用户右对齐气泡、助手「头像 + 无气泡正文 + 可点 `[n]` 角标」、
-底部悬浮圆角输入条（`rounded-3xl` + 细边框 + `shadow-lg` + 圆形发送钮）、空态「品牌标 + 大标题 + 建议卡网格」、
-二级面板「新对话 + 最近」与 hover 才显操作。
+底部悬浮圆角输入条、空态「品牌标 + 大标题 + 建议卡网格」、二级面板「新对话 + 最近」。
+外观已按 `web/DESIGN.md` 统一为品牌蓝 / 白画布口径，动作显隐也改为触屏常显。
 
 ⚠️ 上游另有一份品牌使用条款（logo / 名称）⇒ 我们不使用它的任何商标或美术资源，
 品牌标是我们自己画的一个占位 glyph。

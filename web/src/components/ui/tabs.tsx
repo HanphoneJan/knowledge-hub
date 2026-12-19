@@ -28,14 +28,14 @@ export interface TabItem<T extends string> {
   href?: string;
 }
 
-const CONTAINER = "flex items-center gap-1 overflow-x-auto border-b-[0.5px] border-border-button";
+const CONTAINER = "flex items-center gap-1 overflow-x-auto border-b border-border-button";
 
 function itemClass(active: boolean, disabled?: boolean) {
   return cn(
-    "relative inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-t px-3 text-sm transition-colors",
+    "relative inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-t-lg px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/25",
     active
-      ? "text-text-primary after:absolute after:inset-x-2 after:-bottom-[0.5px] after:h-[2px] after:rounded-full after:bg-text-primary"
-      : "text-text-secondary hover:text-text-primary",
+      ? "text-accent-primary after:absolute after:inset-x-2 after:-bottom-px after:h-[2px] after:rounded-full after:bg-accent-primary"
+      : "text-text-secondary hover:bg-bg-card hover:text-text-primary",
     disabled && "pointer-events-none opacity-50",
   );
 }

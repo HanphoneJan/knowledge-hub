@@ -17,6 +17,7 @@ import { useToast } from "../components/ui/toast";
 import { Hint } from "../components/ui/tooltip";
 import { EmptyState } from "../components/ui/empty-state";
 import { SkeletonRows } from "../components/ui/skeleton";
+import { RefreshingContent } from "../components/ui/refreshing";
 import { Keys } from "../app/queryKeys";
 import { PanelGroup, PanelRow, SidePanel } from "./SidePanel";
 import { ScopePicker } from "./ScopePicker";
@@ -65,7 +66,7 @@ export function ChatSide() {
             type="button"
             aria-label="新建对话"
             onClick={handleNew}
-            className="flex size-7 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-bg-card hover:text-text-primary"
+            className="flex size-8 items-center justify-center rounded-lg text-text-secondary outline-none transition-colors hover:bg-bg-card hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent-primary/25"
           >
             <MessageSquarePlus aria-hidden="true" className="size-4" />
           </button>
@@ -82,6 +83,7 @@ export function ChatSide() {
         />
       )}
       {rows.length > 0 && (
+        <RefreshingContent active={sessionsQ.isFetching && !sessionsQ.isLoading}>
         <PanelGroup title="最近">
           {rows.map((s) => (
             <PanelRow
@@ -105,7 +107,7 @@ export function ChatSide() {
                         if (ok) removeM.mutate(s.id);
                       });
                     }}
-                    className="flex size-6 items-center justify-center rounded-md text-text-secondary opacity-0 transition-opacity hover:bg-bg-input hover:text-state-error group-hover:opacity-100 focus-visible:opacity-100"
+                    className="flex size-8 items-center justify-center rounded-lg text-text-secondary/60 transition-colors hover:bg-state-error-5 hover:text-state-error focus-visible:text-state-error focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
                   >
                     <Trash2 aria-hidden="true" className="size-3.5" />
                   </button>
@@ -114,6 +116,7 @@ export function ChatSide() {
             />
           ))}
         </PanelGroup>
+        </RefreshingContent>
       )}
     </SidePanel>
   );

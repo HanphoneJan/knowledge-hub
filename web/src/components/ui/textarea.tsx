@@ -51,7 +51,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <textarea
         className={cn(
-          "flex min-h-[80px] w-full bg-bg-input rounded-md border-[0.5px] border-border-button px-3 py-2 text-sm placeholder:text-text-disabled focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary disabled:cursor-not-allowed disabled:opacity-50",
+          "flex min-h-[80px] w-full rounded-xl border border-border-button bg-bg-input px-3.5 py-2 text-sm text-text-primary placeholder:text-text-disabled hover:border-border-default focus-visible:border-accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/20 disabled:cursor-not-allowed disabled:opacity-50",
           resizable ? "overflow-auto" : "overflow-hidden",
           className,
         )}

@@ -25,7 +25,7 @@ Ships an **MCP** server (for AI clients) and an **A2A** agent (for other agents)
 | | |
 |---|---|
 | API contract | **82** endpoints declared / 81 implemented / 1 deliberately not implemented — checked by `eval/contract_check.py` (paths, methods, **query-param surface**) |
-| Tests | pytest **1335** · frontend vitest **316** · three acceptance suites (138 / 218 / 199) |
+| Tests | pytest **1335** · frontend vitest **320** · three acceptance suites (138 / 218 / 199) |
 | Retrieval | RRF fusion of dense (bge-small-zh) · self-implemented BM25 · trigram · **visual** (colSmol late-interaction multi-vector MaxSim) |
 | Frontend | React 19 + Vite 7 + Tailwind v4 · **no CDN, no web fonts** (works fully offline on a LAN) |
 
@@ -57,8 +57,9 @@ the full 1335-test baseline additionally needs PostgreSQL(pgvector), Qdrant and 
 
 ## License
 
-Project code is **MIT** ([`LICENSE`](./LICENSE)). Six UI primitives and the design tokens are copied from
-[RAGFlow](https://github.com/infiniflow/ragflow) (**Apache-2.0**) — see
+Project code is **MIT** ([`LICENSE`](./LICENSE)). Six UI primitives originate from
+[RAGFlow](https://github.com/infiniflow/ragflow) (**Apache-2.0**) and have been restyled for this project — see
 [`web/THIRD-PARTY-NOTICES.md`](./web/THIRD-PARTY-NOTICES.md); the license text is bundled at
 [`web/THIRD-PARTY-LICENSES/Apache-2.0.txt`](./web/THIRD-PARTY-LICENSES/Apache-2.0.txt).
 The chat layout is modelled on [Open WebUI](https://github.com/open-webui/open-webui) (design only — no code copied).
+Interactive primitives use [Radix Primitives](https://www.radix-ui.com/primitives) (MIT) and motion uses [Motion](https://motion.dev/) (MIT).

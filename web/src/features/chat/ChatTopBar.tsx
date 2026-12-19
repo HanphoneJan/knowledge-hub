@@ -36,10 +36,10 @@ export function ChatTopBar({
   }, [onCopy]);
 
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b-[0.5px] border-border-button bg-bg-component/80 px-3 backdrop-blur">
+    <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border-button bg-bg-component/90 px-3 backdrop-blur sm:px-5">
       <div className="flex min-w-0 items-center gap-2">
-        <span className="truncate text-[15px] text-text-secondary">{title}</span>
-        <span className="hidden shrink-0 rounded-full bg-bg-card px-2 py-0.5 text-2xs text-text-secondary sm:inline">
+        <span className="truncate text-sm font-medium text-text-primary">{title}</span>
+        <span className="hidden shrink-0 rounded-full bg-bg-card px-2.5 py-0.5 text-2xs text-text-secondary sm:inline">
           {label}
         </span>
       </div>

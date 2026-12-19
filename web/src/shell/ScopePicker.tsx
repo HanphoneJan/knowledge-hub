@@ -16,17 +16,19 @@ export function ScopePicker() {
   const [open, setOpen] = React.useState(false);
 
   return (
-    <div className="border-b-[0.5px] border-border-button p-2">
+    <div className="border-b border-border-button p-2.5">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-start transition-colors hover:bg-bg-card"
+        className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-start outline-none transition-colors hover:bg-bg-card focus-visible:ring-2 focus-visible:ring-accent-primary/25"
       >
-        <Layers aria-hidden="true" className="size-4 shrink-0 text-text-secondary" />
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-bg-card text-text-secondary">
+          <Layers aria-hidden="true" className="size-4" />
+        </span>
         <span className="min-w-0 flex-1">
           <span className="block text-2xs text-text-secondary">检索范围</span>
-          <span className="block truncate text-13 text-text-primary">{label}</span>
+          <span className="block truncate text-sm font-medium text-text-primary">{label}</span>
         </span>
         <ChevronDown
           aria-hidden="true"
@@ -35,13 +37,13 @@ export function ScopePicker() {
       </button>
 
       {open && (
-        <div className="mt-1 flex flex-col gap-0.5 rounded-lg border-[0.5px] border-border-button p-1">
+        <div className="mt-2 flex max-h-[320px] flex-col gap-0.5 overflow-y-auto rounded-xl border border-border-button bg-bg-component p-1 shadow-sm">
           <button
             type="button"
             onClick={() => setScope(null)}
             className={cn(
-              "flex items-center gap-2 rounded-md px-2 py-1.5 text-start text-13 transition-colors hover:bg-bg-card",
-              all ? "text-text-primary" : "text-text-secondary",
+              "flex items-center gap-2 rounded-lg px-2.5 py-2 text-start text-13 transition-colors hover:bg-bg-card",
+              all ? "font-medium text-text-primary" : "text-text-secondary",
             )}
           >
             <CheckBox on={all} />
@@ -60,8 +62,8 @@ export function ScopePicker() {
               type="button"
               onClick={() => toggle(k.id)}
               className={cn(
-                "flex items-center gap-2 rounded-md px-2 py-1.5 text-start text-13 transition-colors hover:bg-bg-card",
-                isSelected(k.id) ? "text-text-primary" : "text-text-secondary",
+                "flex items-center gap-2 rounded-lg px-2.5 py-2 text-start text-13 transition-colors hover:bg-bg-card",
+                isSelected(k.id) ? "font-medium text-text-primary" : "text-text-secondary",
               )}
             >
               <CheckBox on={isSelected(k.id)} />
@@ -70,8 +72,8 @@ export function ScopePicker() {
             </button>
           ))}
           {scope !== null && scope.length > 0 && (
-            <div className="px-2 pt-1 text-2xs text-text-secondary">
-              ⚠️ 这里显示的只是「当前页能看到的库」；选「全部」时由服务端推导（D8）。
+            <div className="px-2.5 pb-1 pt-1.5 text-2xs text-text-secondary">
+              仅列出你有权限访问的知识库。
             </div>
           )}
         </div>
@@ -85,8 +87,8 @@ function CheckBox({ on }: { on: boolean }) {
     <span
       aria-hidden="true"
       className={cn(
-        "flex size-3.5 shrink-0 items-center justify-center rounded-[4px] border-[0.5px] border-border-default",
-        on ? "bg-text-primary text-bg-base" : "bg-transparent",
+        "flex size-4 shrink-0 items-center justify-center rounded-[5px] border transition-colors",
+        on ? "border-accent-primary bg-accent-primary text-white" : "border-border-default bg-bg-component",
       )}
     >
       {on && <Check className="size-3" />}

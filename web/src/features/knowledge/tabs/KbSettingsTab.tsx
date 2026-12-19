@@ -103,7 +103,7 @@ export function KbSettingsTab({ kb }: { kb: KbDetail }) {
     onSuccess: (k) => {
       syncKb(k);
       setErr(null);
-      setNote("已保存。改了分块配置要去「文档」tab 对相关文档点「重新解析」才会生效（不回溯）。");
+      setNote("已保存。分块配置的修改只对新上传的文档生效，已有文档请到「文档」页点击「重新解析」。");
     },
     onError: (e) => setErr(errText(e)),
   });
@@ -183,19 +183,20 @@ export function KbSettingsTab({ kb }: { kb: KbDetail }) {
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="kb-vis">可见性</Label>
               <Select
+              className="w-full"
                 id="kb-vis"
                 value={form.visibility}
                 onChange={(v) => setForm({ ...form, visibility: v })}
                 options={[
-                  { value: "private", label: "private · 仅自己" },
-                  { value: "workspace", label: "workspace · 工作区成员" },
-                  { value: "global", label: "global · 所有用户" },
+                  { value: "private", label: "仅自己" },
+                  { value: "workspace", label: "工作区成员" },
+                  { value: "global", label: "所有用户" },
                 ]}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="kb-cs">chunk_size</Label>
+                <Label htmlFor="kb-cs">分块大小（chunk_size）</Label>
                 <Input
                   id="kb-cs"
                   type="number"
@@ -204,7 +205,7 @@ export function KbSettingsTab({ kb }: { kb: KbDetail }) {
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="kb-co">chunk_overlap</Label>
+                <Label htmlFor="kb-co">分块重叠（chunk_overlap）</Label>
                 <Input
                   id="kb-co"
                   type="number"
@@ -214,15 +215,14 @@ export function KbSettingsTab({ kb }: { kb: KbDetail }) {
               </div>
             </div>
             <div className="text-2xs text-text-secondary">
-              嵌入模型：{kb.embed_model}（全局统一，D22，不能按库改）·
-              chunk_size {100}~{2000} / overlap {0}~{500}（后端校验）
+              嵌入模型：{kb.embed_model}（全局统一）· 分块大小 100–2000，分块重叠 0–500
             </div>
             <div className="flex items-center gap-2">
               <Button onClick={() => saveM.mutate()} loading={saveM.isPending}>
                 保存
               </Button>
               <span className="text-2xs text-text-secondary">
-                改了分块参数同样不回溯 —— 要让已有文档生效，去下一张卡的「重新解析全部文档」。
+                修改只对新上传的文档生效；已有文档可在下方「切分策略」卡中重新解析。
               </span>
             </div>
           </div>
@@ -233,7 +233,7 @@ export function KbSettingsTab({ kb }: { kb: KbDetail }) {
 
       <Card>
         <CardHeader className="p-4 pb-2">
-          <CardTitle>图片描述（D31）</CardTitle>
+          <CardTitle>图片描述</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-2 p-4 pt-0">
           <Switch
@@ -255,8 +255,7 @@ export function KbSettingsTab({ kb }: { kb: KbDetail }) {
         </CardHeader>
         <CardContent className="flex flex-col gap-2 p-4 pt-0">
           <div className="text-2xs text-text-secondary">
-            当前：{piiState.masking === "on" ? "已开启" : "未开启"} ·
-            只对之后摄取/重新摄取的文档生效（不回溯）
+            当前：{piiState.masking === "on" ? "已开启" : "未开启"} · 只对之后上传或重新解析的文档生效
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -309,7 +308,7 @@ export function KbSettingsTab({ kb }: { kb: KbDetail }) {
               ))}
               {piiState.backfill_needed && (
                 <Alert tone="warning">
-                  掩码已开，但索引里还有原文 —— 那些文档要逐份「重新摄取」才会被掩（不回溯）。
+                  掩码已开启，但部分已有文档的索引里仍是原文，需要对它们执行「重新解析」。
                 </Alert>
               )}
               {typeRows(rep.source_by_type).length > 0 && (
@@ -394,7 +393,7 @@ export function KbSettingsTab({ kb }: { kb: KbDetail }) {
         </CardHeader>
         <CardContent className="flex flex-col gap-2 p-4 pt-0">
           <div className="text-2xs text-text-secondary">
-            软删除，30 天内可以在「设置 → 回收站」恢复（D26/D42）。想彻底清掉要另外清空回收站。
+            删除后会在「设置 → 回收站」保留 30 天，期间可以恢复。彻底删除需要再清空回收站。
           </div>
           <div>
             <Button variant="danger" onClick={() => setConfirmDel(true)}>

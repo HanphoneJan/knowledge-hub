@@ -1,10 +1,4 @@
-/**
- * Card —— 照搬 RAGFlow `web/src/components/ui/card.tsx`（Apache-2.0）。
- *
- * 改动：`cn` 的 import 路径。⚠️ RAGFlow 的 `CardHeader` 自带 `p-6`，
- * 而本项目的卡是**紧凑卡**（`p-3.5`）—— 调用处用 `className` 覆盖即可
- * （`cn()` 的 tailwind-merge 会让后者胜）。
- */
+/** Card —— 白底 + 1px 发丝边分卡，零投影（与 hanphone-blog 客户端视觉口径一致）。 */
 import * as React from "react";
 
 import { cn } from "../../lib/cn";
@@ -15,10 +9,7 @@ const Card = React.forwardRef<
 >(({ as: As = "div", className, ...props }, ref) => (
   <As
     ref={ref}
-    className={cn(
-      "rounded-2xl border-[0.5px] border-border-button bg-bg-component shadow-sm",
-      className,
-    )}
+    className={cn("rounded-2xl border border-border-button bg-bg-component", className)}
     {...props}
   />
 ));
@@ -36,7 +27,7 @@ const CardTitle = React.forwardRef<
   HTMLElement,
   React.HTMLAttributes<HTMLElement> & { as?: React.ElementType }
 >(({ as: As = "div", className, ...props }, ref) => (
-  <As ref={ref} className={cn("text-base font-medium leading-normal", className)} {...props} />
+  <As ref={ref} className={cn("text-[15px] font-semibold leading-normal text-text-primary", className)} {...props} />
 ));
 CardTitle.displayName = "CardTitle";
 
@@ -44,7 +35,7 @@ const CardDescription = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement> & { as?: React.ElementType }
 >(({ as: As = "div", className, ...props }, ref) => (
-  <As ref={ref} className={cn("text-sm text-text-secondary", className)} {...props} />
+  <As ref={ref} className={cn("text-13 leading-relaxed text-text-secondary", className)} {...props} />
 ));
 CardDescription.displayName = "CardDescription";
 

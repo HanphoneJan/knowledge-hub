@@ -111,7 +111,7 @@ export function PageOverlay({
             {expandGrid ? "只看表格外框" : `展开逐格（${plan.cellCount} 个非空格）`}
           </button>
           <span className="text-2xs text-text-secondary">
-            超过 {GRID_INLINE_LIMIT} 个格子默认只画外框（D59）
+            超过 {GRID_INLINE_LIMIT} 个格子时默认只画外框
           </span>
         </div>
       )}

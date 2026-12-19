@@ -131,6 +131,7 @@ export function MembersSection() {
                   工作区
                 </Label>
                 <Select
+              className="w-full"
                   id="ws-pick"
                   value={wsId == null ? "" : String(wsId)}
                   onChange={(v) => setWsId(Number(v))}
@@ -273,7 +274,7 @@ export function MembersSection() {
 }
 
 /**
- * 新建工作区（`POST /workspaces`，D190 补的前端面）。
+ * 新建工作区。
  *
  * 🔑 服务端会把创建者**自动加成 owner 成员** ⇒ 建完就能直接往里建库。
  * ⚠️ 工作区**名字不唯一**（无 DB 约束）⇒ 重名不是错误，这里不拦。
@@ -336,7 +337,7 @@ function CreateWorkspaceDialog({
                 placeholder="例如：研发部"
                 onChange={(e) => setName(e.target.value)}
               />
-              {tooLong && <div className="text-2xs text-state-error">名字最长 128 字（后端限制）</div>}
+              {tooLong && <div className="text-2xs text-state-error">名称最多 128 个字</div>}
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="nws-desc">描述（可选）</Label>
@@ -375,7 +376,7 @@ function RedeemCard({ onDone, onError }: { onDone: (m: string) => void; onError:
       <CardHeader className="p-4 pb-2">
         <CardTitle>用邀请码加入工作区</CardTitle>
         <CardDescription>
-          失败时后端统一回一句话（不存在 / 过期 / 用完 / 撤销分不出来）—— 这里原样显示，不替它猜。
+          邀请码无效、已过期或已用完时会统一提示，无法区分具体原因。
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-2 p-4 pt-0">
@@ -420,7 +421,7 @@ function UsageCard({ wsId, isOwner }: { wsId: number; isOwner: boolean }) {
     <div className="flex flex-col gap-1 rounded-xl bg-bg-card p-2.5 text-2xs text-text-secondary">
       <div>{usageText(q.data)}</div>
       <div>{diskText(q.data)}</div>
-      <div>口径：我能读的那些库（别人的 private 不在其中 —— 否则这个接口就成了绕过可见性的探针）。</div>
+      <div>统计范围：你可以访问的知识库。</div>
     </div>
   );
 }
@@ -468,6 +469,7 @@ function AddMemberForm({
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="am-role">角色</Label>
           <Select
+              className="w-full"
             id="am-role"
             value={role}
             onChange={setRole}

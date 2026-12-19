@@ -70,7 +70,7 @@ export function ProfileSection() {
         <CardHeader className="p-4 pb-2">
           <CardTitle>我的资料</CardTitle>
           <CardDescription>
-            昵称是唯一的，可以用它代替邮箱登录（D174）。改邮箱或密码必须带当前密码。
+            昵称全局唯一，可以用它代替邮箱登录。修改邮箱或密码需要验证当前密码。
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3 p-4 pt-0">

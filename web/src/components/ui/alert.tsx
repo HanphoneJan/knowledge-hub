@@ -49,7 +49,7 @@ export function Alert({
       id={id}
       role={tone === "danger" ? "alert" : "status"}
       className={cn(
-        "flex items-start gap-2.5 rounded-xl border-[0.5px] px-3.5 py-2.5 text-sm",
+        "flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm",
         cls,
         className,
       )}

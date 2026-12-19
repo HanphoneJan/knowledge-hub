@@ -93,20 +93,20 @@ export function LoginPage() {
   );
 
   return (
-    <div className="flex min-h-full items-center justify-center bg-bg-canvas px-4 py-10">
+    <div className="flex min-h-dvh items-center justify-center bg-bg-canvas px-4 py-10">
       <div className="flex w-full max-w-[26rem] flex-col gap-5">
         <div className="flex flex-col items-center gap-2 text-center">
-          <div className="flex size-12 items-center justify-center rounded-2xl bg-text-primary text-bg-base">
+          <div className="flex size-14 items-center justify-center rounded-2xl bg-accent-primary text-white shadow-sm">
             <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
               <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a1.5 1.5 0 0 0-1.5-1.5h-5A1.5 1.5 0 0 1 4 16z" />
               <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 0 20 16z" />
             </svg>
           </div>
-          <h1 className="text-xl font-semibold text-text-primary">Knowledge Hub</h1>
-          <p className="text-sm text-text-secondary">局域网自部署的多租户知识库</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-text-primary">Knowledge Hub</h1>
+          <p className="text-sm text-text-secondary">你的私人知识库，每一句回答都能回到原文</p>
         </div>
 
-        <Card className="flex flex-col gap-4 p-5">
+        <Card className="flex flex-col gap-5 rounded-3xl p-6 shadow-xs sm:p-7">
           <Segmented
             className="self-center"
             ariaLabel="登录或注册"
@@ -121,7 +121,7 @@ export function LoginPage() {
             ]}
           />
 
-          <form className="flex flex-col gap-3" onSubmit={submit}>
+          <form className="flex flex-col gap-4" onSubmit={submit}>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="login-email">邮箱或昵称</Label>
               <Input
@@ -185,18 +185,13 @@ export function LoginPage() {
             </Button>
           </form>
 
-          <div className="text-2xs text-text-secondary">
+          <div className="text-center text-2xs leading-relaxed text-text-secondary">
             {mode === "login" ? (
               <>
-                登录会铸一把新的 API Key 并存进 localStorage（D3 的模型下只能这样）——
-                <strong className="font-semibold text-text-primary">key 等同密码</strong>
-                ，别在共享机器上登录。
+                登录凭证只保存在当前浏览器中，<strong className="font-semibold text-text-primary">请勿在共享设备上登录</strong>。
               </>
             ) : (
-              <>
-                注册是否开放由部署方决定（ALLOW_REGISTER）。关掉之后要新账号得用后端的
-                create_user.py —— 那不是前端能替代的事。
-              </>
+              <>注册是否开放由管理员决定。</>
             )}
           </div>
         </Card>
