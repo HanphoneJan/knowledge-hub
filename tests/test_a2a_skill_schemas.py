@@ -153,7 +153,12 @@ def _env(purge_users):
     """真账号 + 真库 + 一份真文档（A2A 需要 `kb_id`，且要有内容才能返回 sources）。"""
     import httpx
 
-    c = httpx.Client(base_url="http://127.0.0.1:8010", trust_env=False, timeout=90)
+    c = httpx.Client(
+        base_url="http://127.0.0.1:8010",
+        trust_env=False,
+        timeout=90,
+        headers={"X-PKH-Env": "test"},
+    )
     mail = f"a2a-d145-{time.time():.0f}@t.local"
     r = c.post("/api/v1/auth/register",
                json={"email": mail, "password": "pw12345678", "display_name": "x"})

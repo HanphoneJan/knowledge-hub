@@ -31,6 +31,9 @@ export interface Turn {
   retrievalMs?: number;
   elapsedMs?: number;
   generator?: string;
+  /** 外部生成器失败降级为抽取式时的原因（历史消息也会回填）。 */
+  degraded?: string | null;
+  quality?: { level: string; reason: string; max_legs: number } | null;
 }
 
 let seq = 0;

@@ -181,6 +181,19 @@ def test_parse_xlsx_aligns_columns_and_names_sheet(tmp_path):
 # ============================================================
 
 
+def test_parse_xlsx_does_not_depend_on_blob_path_suffix(tmp_path):
+    """🔑 上传后的 blob 路径没有扩展名（`{sha}/original`），解析不能因此失败。"""
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["名称", "数量"])
+    ws.append(["苹果", 3])
+    blob = tmp_path / "original"
+    wb.save(blob)  # 故意无扩展名
+    chunks, _, _ = parse_to_chunks(blob, file_name="25年6月发展.xlsx")
+    assert chunks, "无扩展名 blob 路径不应导致 xlsx 解析失败"
+    assert "苹果 | 3" in chunks[0].text
+
+
 def test_parse_docx_preserves_heading_levels(tmp_path):
     doc = Docx()
     doc.add_heading("第一章", level=1)

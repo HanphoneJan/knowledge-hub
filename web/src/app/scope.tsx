@@ -11,6 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import * as React from "react";
 
 import { api } from "../lib/api";
+import { useDataEnv } from "./dataEnv";
 import {
   isAll,
   isSelected,
@@ -61,6 +62,13 @@ function readWs(): number | null {
 export function ScopeProvider({ children }: { children: React.ReactNode }) {
   const [scope, setScopeState] = React.useState<Scope>(() => loadStoredScope());
   const [wsId, setWsIdState] = React.useState<number | null>(() => readWs());
+  const dataEnv = useDataEnv();
+
+  // 切换环境后旧范围的 id 全属于另一个环境：回到「默认范围」（null）。
+  React.useEffect(() => {
+    setScopeState(null);
+    saveStoredScope(null);
+  }, [dataEnv]);
 
   const kbsQ = useQuery({
     queryKey: Keys.kbs(),
@@ -85,7 +93,10 @@ export function ScopeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = React.useMemo<ScopeValue>(() => {
-    const allIds = kbs.map((k) => k.id);
+    // 「全部库」= 服务端默认范围（超管：自己的库 + 共享/公共；普通用户 = 全部可见）。
+    // 超管列表里的他人私有库仍逐个可点选，但不计入「全部」。
+    const defaultKbs = kbs.filter((k) => k.default_included !== false);
+    const allIds = defaultKbs.map((k) => k.id);
     return {
       scope,
       setScope,
@@ -95,7 +106,7 @@ export function ScopeProvider({ children }: { children: React.ReactNode }) {
       toggle: (id: number) => setScope(toggleScope(scope, id, allIds)),
       isSelected: (id: number) => isSelected(scope, id),
       all: isAll(scope, allIds),
-      label: scopeLabel(scope, kbs),
+      label: scopeLabel(scope, defaultKbs),
       kbIds: scopeToKbIds(scope),
       wsId,
       setWsId,

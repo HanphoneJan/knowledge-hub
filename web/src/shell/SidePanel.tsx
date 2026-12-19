@@ -6,9 +6,12 @@
  * 否则同一控件在 DOM 里出现两次（重复入口 / 重复 id，都是错的）。
  */
 import * as React from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 
 import { Avatar } from "../components/ui/avatar";
 import { useAuth } from "../app/auth";
+import { ENV_LABEL, setDataEnv, useDataEnv, type DataEnv } from "../app/dataEnv";
 import { cn } from "../lib/cn";
 
 export function SidePanel({
@@ -41,19 +44,60 @@ export function SidePanel({
 /** 面板底部：当前账号（头像 + 名字 + 角色）。退出在图标栏（单一入口）。 */
 function UserFooter() {
   const { user, isSuperadmin } = useAuth();
+  const dataEnv = useDataEnv();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
   const name = user?.display_name || user?.nickname || user?.email || "未登录";
+
+  const pickEnv = React.useCallback(
+    (next: DataEnv) => {
+      if (!isSuperadmin || next === dataEnv) return;
+      setDataEnv(next);
+      // 切环境等于换了一整套数据：重置并重取所有查询（同一 query key 不能留着
+      // 上一个环境的数据），再回到对话首页避免停留在另一环境的会话 URL。
+      void qc.resetQueries();
+      navigate("/chat", { replace: true });
+    },
+    [dataEnv, isSuperadmin, navigate, qc],
+  );
+
   return (
-    <div className="flex shrink-0 items-center gap-2.5 border-t border-border-button px-4 py-3">
-      <Avatar name={name} size="sm" />
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-medium text-text-primary">{name}</div>
-        <div className="truncate text-2xs text-text-secondary">{user?.email ?? ""}</div>
-      </div>
+    <div className="flex shrink-0 flex-col gap-2 border-t border-border-button px-4 py-3">
       {isSuperadmin && (
-        <span className="shrink-0 rounded-full bg-accent-primary/10 px-2 py-0.5 text-2xs font-medium text-accent-primary">
-          超管
-        </span>
+        <div className="flex items-center gap-1.5">
+          <span className="me-1 text-2xs text-text-secondary">数据环境</span>
+          {(["production", "test"] as const).map((env) => (
+            <button
+              key={env}
+              type="button"
+              aria-pressed={dataEnv === env}
+              onClick={() => pickEnv(env)}
+              className={cn(
+                "rounded-md border px-2 py-1 text-2xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/25",
+                dataEnv === env
+                  ? env === "test"
+                    ? "border-state-warning/50 bg-state-warning-5 text-state-warning"
+                    : "border-accent-primary/40 bg-accent-primary/10 text-accent-primary"
+                  : "border-border-button text-text-secondary hover:bg-bg-card hover:text-text-primary",
+              )}
+            >
+              {ENV_LABEL[env]}
+            </button>
+          ))}
+        </div>
       )}
+      <div className="flex items-center gap-2.5">
+        <Avatar name={name} size="sm" />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-medium text-text-primary">{name}</div>
+          <div className="truncate text-2xs text-text-secondary">{user?.email ?? ""}</div>
+        </div>
+        {isSuperadmin && (
+          <span className="shrink-0 rounded-full bg-accent-primary/10 px-2 py-0.5 text-2xs font-medium text-accent-primary">
+            超管
+          </span>
+        )}
+      </div>
     </div>
   );
 }

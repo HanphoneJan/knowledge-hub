@@ -120,8 +120,16 @@ class UserContext:
     is_superadmin: bool = False
     #: 昵称（可作登录名，D174）。仅用于展示/审计，不参与授权判定。
     nickname: str | None = None
+    #: 当前请求的数据环境：production（默认）/ test（`X-PKH-Env`）。
+    data_env: str = "production"
+    #: 超管默认检索范围（自己的 private + 共享/公共）；其它用户 None = 同 readable。
+    default_kb_ids: frozenset[int] | None = None
 
     # ---- 授权判定 ----
+
+    def default_scope_ids(self) -> frozenset[int]:
+        """`kb_ids=None` 时实际检索的库集合。"""
+        return self.readable_kb_ids if self.default_kb_ids is None else self.default_kb_ids
 
     def has_scope(self, scope: str) -> bool:
         """D4：暂不做细粒度 RBAC，scope 只做粗粒度门禁。
@@ -200,8 +208,21 @@ def _with_workspace(clause, model, workspace_id):  # noqa: ANN001
     return clause if workspace_id is None else and_(clause, model.workspace_id == workspace_id)
 
 
+def _env_clause(model, env: str):
+    """数据环境过滤条件（与三档可见性一样从唯一入口加）。
+
+    替身模型（单测里的临时表）没有 `env` 列时不加条件，保持判据可独立验证；
+    真实 `KnowledgeBase` 始终有该列。
+    """
+    col = getattr(model, "env", None)
+    if col is None:
+        return true()
+    return col == env
+
+
 def _visible_kb_clause(user_id: int, workspace_ids, *, model=None,  # noqa: ANN001
-                       workspace_model=None, workspace_id: int | None = None):
+                       workspace_model=None, workspace_id: int | None = None,
+                       env: str = "production"):
     """"我能**读**的 KB"（PG 侧）。零件版，见 `visible_kb_clause` 的说明。
 
     🔑 为什么收一个"零件版"：调用方常常在 `UserContext` 还没建出来的时候
@@ -237,7 +258,11 @@ def _visible_kb_clause(user_id: int, workspace_ids, *, model=None,  # noqa: ANN0
     #   ⚠️ 这与 §0.6 那个真实越权是**同一个形状**：
     #   "把限定条件追加成另一条 or" = 限定条件完全无效。
     return _with_workspace(
-        and_(or_(*conds), _workspace_alive(model, workspace_model)),
+        and_(
+            or_(*conds),
+            _workspace_alive(model, workspace_model),
+            _env_clause(model, env),
+        ),
         model,
         workspace_id,
     )
@@ -279,18 +304,24 @@ def visible_kb_clause(ctx: UserContext, *, model=None, workspace_model=None,
         在函数里 import，是为了避免 `auth → models` 的导入环。
     @param workspace_id 额外限定某个工作区（列表页的筛选）。
     """
+    kb_model = _resolve_kb_model(model)
     if ctx.is_superadmin:
         # 🔑 D173：超管越过三档可见性 —— 所有库都可见（含 private 的）。
-        # ⚠️ 仍保留 workspace_id 筛选（列表页"按库筛"）。
-        return _with_workspace(true(), _resolve_kb_model(model), workspace_id)
+        # ⚠️ 仍保留 workspace_id 筛选（列表页"按库筛"）**且只在当前数据环境内**。
+        return _with_workspace(
+            and_(true(), _env_clause(kb_model, ctx.data_env)),
+            kb_model,
+            workspace_id,
+        )
     return _visible_kb_clause(
         ctx.user_id, ctx.workspace_ids, model=model, workspace_model=workspace_model,
-        workspace_id=workspace_id,
+        workspace_id=workspace_id, env=ctx.data_env,
     )
 
 
 def _writable_kb_clause(user_id: int, workspace_ids, *, model=None,  # noqa: ANN001
-                        workspace_model=None, workspace_id: int | None = None):
+                        workspace_model=None, workspace_id: int | None = None,
+                        env: str = "production"):
     """"我能**改**的 KB"（PG 侧）。零件版，见 `_visible_kb_clause` 的说明。"""
     model = _resolve_kb_model(model)
     conds = [
@@ -310,7 +341,11 @@ def _writable_kb_clause(user_id: int, workspace_ids, *, model=None,  # noqa: ANN
     # 🔴 D130：工作区还软删着 → 恢复不了它的库（先恢复工作区）。
     #   同样必须 **AND** 在整个 or_ 外面（理由见 `_visible_kb_clause`）。
     return _with_workspace(
-        and_(or_(*conds), _workspace_alive(model, workspace_model)),
+        and_(
+            or_(*conds),
+            _workspace_alive(model, workspace_model),
+            _env_clause(model, env),
+        ),
         model,
         workspace_id,
     )
@@ -338,17 +373,22 @@ def writable_kb_clause(ctx: UserContext, *, model=None, workspace_model=None,
 
     @param model / @param workspace_id 同 `visible_kb_clause`
     """
+    kb_model = _resolve_kb_model(model)
     if ctx.is_superadmin:
-        # 🔑 D173：超管能改所有库。
-        return _with_workspace(true(), _resolve_kb_model(model), workspace_id)
+        # 🔑 D173：超管能改所有库（当前数据环境内）。
+        return _with_workspace(
+            and_(true(), _env_clause(kb_model, ctx.data_env)),
+            kb_model,
+            workspace_id,
+        )
     return _writable_kb_clause(
         ctx.user_id, ctx.workspace_ids, model=model, workspace_model=workspace_model,
-        workspace_id=workspace_id,
+        workspace_id=workspace_id, env=ctx.data_env,
     )
 
 
 async def load_user_context(
-    session: AsyncSession, plaintext_key: str
+    session: AsyncSession, plaintext_key: str, data_env: str = "production"
 ) -> UserContext:
     """校验 API Key 并推导权限范围。
 
@@ -386,9 +426,22 @@ async def load_user_context(
         ws_rows = await session.execute(select(WorkspaceMember.workspace_id))
         workspace_ids = frozenset(ws_rows.scalars().all())
         kb_rows = await session.execute(
-            select(KnowledgeBase.id).where(KnowledgeBase.deleted_at.is_(None))
+            select(KnowledgeBase.id).where(
+                KnowledgeBase.deleted_at.is_(None),
+                KnowledgeBase.env == data_env,
+            )
         )
         readable_kb_ids = frozenset(kb_rows.scalars().all())
+        # 默认问答/检索范围：自己的 private + 共享/公共（不含别人的 private）
+        default_rows = await session.execute(
+            select(KnowledgeBase.id).where(
+                KnowledgeBase.deleted_at.is_(None),
+                _visible_kb_clause(
+                    user.id, workspace_ids, model=KnowledgeBase, env=data_env
+                ),
+            )
+        )
+        default_kb_ids: frozenset[int] | None = frozenset(default_rows.scalars().all())
     else:
         ws_rows = await session.execute(
             select(WorkspaceMember.workspace_id).where(
@@ -410,10 +463,13 @@ async def load_user_context(
         kb_rows = await session.execute(
             select(KnowledgeBase.id).where(
                 KnowledgeBase.deleted_at.is_(None),
-                _visible_kb_clause(user.id, workspace_ids, model=KnowledgeBase),
+                _visible_kb_clause(
+                    user.id, workspace_ids, model=KnowledgeBase, env=data_env
+                ),
             )
         )
         readable_kb_ids = frozenset(kb_rows.scalars().all())
+        default_kb_ids = None
 
     # 🔑 记录使用时间。⚠️ 注释原来写的是"异步，不阻塞本次请求"，**那是假的**：
     #   这只是一次同步的 ORM 属性赋值，没有后台任务、没有独立事务。
@@ -434,6 +490,8 @@ async def load_user_context(
         readable_kb_ids=readable_kb_ids,
         is_superadmin=is_superadmin,
         nickname=getattr(user, "nickname", None),
+        data_env=data_env,
+        default_kb_ids=default_kb_ids,
     )
     return ctx
 
@@ -473,7 +531,8 @@ def build_qdrant_filter(
             return _empty_filter()
         must.append({"key": "kb_id", "match": {"value": kb_id}})
     else:
-        want = allowed if kb_ids is None else (allowed & set(kb_ids))
+        # `kb_ids=None` = 默认范围（超管：自己的库 + 共享/公共；普通用户 = 全部可读）
+        want = ctx.default_scope_ids() if kb_ids is None else (allowed & set(kb_ids))
         if not want:
             return _empty_filter()
         must.append({"key": "kb_id", "match": {"any": sorted(want)}})
@@ -537,7 +596,7 @@ def build_kb_scope_sql(
 
     if kb_id is not None:
         return col == kb_id if kb_id in allowed else col == NO_SUCH_KB
-    want = allowed if kb_ids is None else (allowed & set(kb_ids))
+    want = ctx.default_scope_ids() if kb_ids is None else (allowed & set(kb_ids))
     if not want:
         return col == NO_SUCH_KB
     return col.in_(sorted(want))
@@ -558,6 +617,9 @@ def can_write_kb(ctx: UserContext, kb_row: Any) -> bool:
     不等价就会出现"列表里有、点恢复 403"。
     `tests/test_container_trash.py` 的真值表在真实 PG 上逐格比对两者。
     """
+    # 数据环境隔离：别的环境的库读写都不允许（即便超管）。
+    if getattr(kb_row, "env", None) not in (None, ctx.data_env):
+        return False
     if ctx.is_superadmin:
         # 🔑 D173：超管能改所有库（与 `writable_kb_clause` 的超管分支逐档等价）。
         return True

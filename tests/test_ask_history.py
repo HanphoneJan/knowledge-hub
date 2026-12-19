@@ -340,6 +340,7 @@ def _ctx_and_kb():  # noqa: ANN202
         ctx = UserContext(
             user_id=user.id, display_name=user.display_name, email=user.email,
             api_key_id=None, workspace_ids=frozenset(ws_ids), readable_kb_ids=readable,
+            data_env="test",
         )
     if not readable:
         pytest.skip("库里没有库（先跑一遍 eval/api_1c_check.py）")
@@ -438,7 +439,7 @@ class _RecordingGenerator:
 
 @pg
 @pytest.mark.parametrize("one_shot", [False, True], ids=["stream", "one_shot"])
-def test_both_stream_branches_pass_history(one_shot: bool):
+def test_both_stream_branches_pass_history(one_shot: bool, monkeypatch):
     """🔑 `stream_answer` 的**两条分支**都要带历史。
 
     🔴 第一版我把历史参数加在了 `if one_shot:` 那一支里 ——
@@ -446,8 +447,13 @@ def test_both_stream_branches_pass_history(one_shot: bool):
     而这种分裂**几乎不可能被看出来**（两个答案都对，只是一个有上文）。
     ⇒ 参数化两个分支各钉一次。
     """
+    from services.retrieval import ask as ask_mod
     from services.retrieval.ask import AskPlan, stream_answer
 
+    async def _no_persist(*_a, **_kw):  # noqa: ANN002, ANN003
+        return 1
+
+    monkeypatch.setattr(ask_mod, "_persist", _no_persist)
     ctx, kb_id = _ctx_and_kb()
     gen = _RecordingGenerator()
     plan = AskPlan(

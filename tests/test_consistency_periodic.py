@@ -450,18 +450,18 @@ def test_endpoint_and_shared_module_agree_on_a_real_kb():
     with sync_session_scope() as s:
         # 选一个**真有内容**的库（空的库三方都是 0，比了也不说明问题）
         row = s.execute(
-            select(KnowledgeBase.id, KnowledgeBase.workspace_id)
+            select(KnowledgeBase.id, KnowledgeBase.workspace_id, KnowledgeBase.env)
             .join(Document, Document.kb_id == KnowledgeBase.id)
             .join(Chunk, Chunk.doc_id == Document.id)
             .where(KnowledgeBase.deleted_at.is_(None),
                    Document.is_current.is_(True),
                    Document.deleted_at.is_(None))
-            .group_by(KnowledgeBase.id, KnowledgeBase.workspace_id)
+            .group_by(KnowledgeBase.id, KnowledgeBase.workspace_id, KnowledgeBase.env)
             .limit(1)
         ).first()
         if row is None:
             pytest.skip("库里没有带 chunk 的库")
-        kb_id, ws_id = int(row[0]), int(row[1])
+        kb_id, ws_id, kb_env = int(row[0]), int(row[1]), str(row[2])
         uid = s.execute(
             select(WorkspaceMember.user_id).where(
                 WorkspaceMember.workspace_id == ws_id)
@@ -491,7 +491,8 @@ def test_endpoint_and_shared_module_agree_on_a_real_kb():
     try:
         with TestClient(app, client=("127.0.0.1", 12345)) as c:
             r = c.get(f"/api/v1/admin/consistency?kb_id={kb_id}",
-                      headers={"Authorization": f"Bearer {plaintext}"})
+                      headers={"Authorization": f"Bearer {plaintext}",
+                               "X-PKH-Env": kb_env})
         assert r.status_code == 200, r.text[:200]
         body = r.json()
         assert body["kb_ids"] == [kb_id], body["kb_ids"]

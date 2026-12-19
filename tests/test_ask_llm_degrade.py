@@ -31,6 +31,7 @@ class _BoomGenerator:
 
 
 async def _no_persist(*args, **kwargs):  # noqa: ANN002, ANN003
+    _no_persist.kwargs = kwargs  # type: ignore[attr-defined]
     return 1
 
 
@@ -66,6 +67,15 @@ def test_external_generator_failure_degrades_to_extractive(monkeypatch):
     assert "event: done" in frames, "无论是否降级都必须收尾"
     assert '"degraded"' in frames and "401 Unauthorized" in frames, (
         "降级原因要如实回传，不能静默"
+    )
+    assert '"generator": "extractive"' in frames or '"generator":"extractive"' in frames, (
+        "降级后 done.generator 应如实报实际使用的抽取式"
+    )
+    assert _no_persist.kwargs.get("generator") == "extractive", (  # type: ignore[attr-defined]
+        "落库也要记录实际生成器，刷新历史时才能如实显示降级"
+    )
+    assert "401 Unauthorized" in (_no_persist.kwargs.get("degraded") or ""), (  # type: ignore[attr-defined]
+        "落库要保存降级原因"
     )
 
 

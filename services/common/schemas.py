@@ -361,6 +361,8 @@ class KbOut(BaseModel):
     name: str
     description: str | None
     visibility: Visibility
+    #: 数据环境：production（默认）/ test。
+    env: str = "production"
     source_kind: SourceKind
     embed_model: str
     chunk_size: int
@@ -394,6 +396,8 @@ class KbListItem(KbOut):
 
     doc_count: int = 0
     chunk_count: int = 0
+    #: 是否包含在「全部库」的默认检索范围里（超管看得到他人私有库，但默认不搜）。
+    default_included: bool = True
 
 
 class KbDetail(KbOut):
@@ -641,6 +645,10 @@ class SourceItem(BaseModel):
     text: str = ""
     locations: list[dict[str, Any]] | None = None
     thumb_url: str | None = None
+    #: 来源知识库与所有者（引用归属；旧客户端可忽略）。
+    kb_id: int | None = None
+    kb_name: str = ""
+    owner_name: str = ""
 
 
 class AskDone(BaseModel):
@@ -670,6 +678,10 @@ class MessageOut(BaseModel):
     role: Literal["user", "assistant", "system"]
     content: str
     citations: list[int] | None
+    #: 这一轮实际使用的生成器（历史消息回看用；旧消息为 None）。
+    generator: str | None = None
+    #: 外部生成器失败降级为抽取式时的原因（未降级为 None）。
+    degraded: str | None = None
     created_at: dt.datetime
 
 
@@ -678,6 +690,8 @@ class SessionOut(BaseModel):
 
     id: int
     kb_id: int | None
+    #: 会话所属数据环境。
+    env: str = "production"
     #: D163：检索范围。老（单库）会话这里也会有值（迁移时回填成 [kb_id]）。
     kb_ids: list[int] | None = None
     title: str | None

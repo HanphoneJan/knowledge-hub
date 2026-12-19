@@ -34,6 +34,7 @@ from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 from fastapi.responses import Response
 from sqlalchemy import func, select, update as sa_update
 
+from ...common.audit import ACTION_UPLOAD, write_audit
 from ...common.auth import assert_kb_access, assert_kb_write, can_write_kb
 from ...common.deps import CurrentUser, DbSession
 from ...common.errors import (
@@ -112,6 +113,20 @@ async def upload_documents(
     created: list[DocumentOut] = []
     for uf in files:
         created.append(await _ingest_one(uf, kb_id, ctx, session))
+    await write_audit(
+        session,
+        action=ACTION_UPLOAD,
+        user_id=ctx.user_id,
+        api_key_id=ctx.api_key_id,
+        kb_ids=[kb_id],
+        detail={
+            "batch_id": batch_id,
+            "files": [d.file_name for d in created],
+            "count": len(created),
+            "bytes": sum(d.size_bytes or 0 for d in created),
+            "doc_ids": [d.id for d in created],
+        },
+    )
     return UploadResp(batch_id=batch_id, documents=created)
 
 

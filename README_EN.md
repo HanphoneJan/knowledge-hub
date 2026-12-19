@@ -1,65 +1,81 @@
-# Knowledge Hub · Multi-source Knowledge Base with RAG
+# Knowledge Hub
 
-[![ci](https://github.com/HanphoneJan/knowledge-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/HanphoneJan/knowledge-hub/actions/workflows/ci.yml)
-[![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB.svg)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.142-009688.svg)](https://fastapi.tiangolo.com/)
-[![PostgreSQL+pgvector](https://img.shields.io/badge/PostgreSQL-pgvector-4169E1.svg)](https://github.com/pgvector/pgvector)
-[![Qdrant](https://img.shields.io/badge/Qdrant-1.15-DC244C.svg)](https://qdrant.tech/)
-[![React 19](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+**Self-hosted personal / team knowledge base and RAG assistant.** Upload documents, chat logs and photos;
+they are parsed, chunked, embedded and indexed across four retrieval legs (dense, BM25, substring, visual)
+for citation-grounded search and Q&A, with MCP and A2A interfaces built on the same core.
 
-**A self-hosted, multi-tenant knowledge base with citation-grounded RAG.**
-Upload documents / photos → parse → chunk → embed → **four retrieval legs** (dense + BM25 + trigram + visual)
-→ ask questions and get answers where **every claim links back to the exact page region it came from**.
-Ships an **MCP** server (for AI clients) and an **A2A** agent (for other agents) on top of the same retrieval core.
-
-- **Verifiable** — citations are L3-grade: the answer's `[n]` markers open a drawer with the page image and the matched box.
-- **No data egress by default** — the default generator is *extractive* (answers are verbatim source sentences);
-  an external LLM is opt-in and configured explicitly.
-- **Operable** — job queue with per-document progress, index reconciliation, backup + **restore drill**
-  (table row counts and per-blob `sha256` verified).
-- **Structured tables** — besides Markdown text, every table gets a JSON grid (`chunks.table_json`,
-  rendered as a real table in the UI) and a rule-based caption that is indexed for retrieval
-  (no external LLM involved, zero egress).
+- **Verifiable citations** — answer markers open the original page image with the matched region.
+  The default generator is extractive; raw content leaves the machine only after an external LLM is configured.
+- **Operable** — single-host three-process setup (API :8010, worker, visual service :8020) with job queue,
+  per-document progress, index reconciliation, backup and restore checks.
+- **Tenancy and data environments** — API-key derived visibility; knowledge bases and chat sessions carry
+  `production` (default) / `test` environments isolated by the `X-PKH-Env` header. Superadmins by default only
+  search their own private libraries plus shared/public ones.
+- **Login** — local email/password and hanphone-blog OIDC; superadmins manage users and the global LLM config.
 
 | | |
 |---|---|
-| API contract | **86** endpoints declared / 85 implemented / 1 deliberately not implemented — checked by `eval/contract_check.py` (paths, methods, **query-param surface**) |
-| Tests | pytest **1343** · frontend vitest **320** · three acceptance suites (138 / 218 / 199) |
-| Retrieval | RRF fusion of dense (bge-small-zh) · self-implemented BM25 · trigram · **visual** (colSmol late-interaction multi-vector MaxSim) |
-| Frontend | React 19 + Vite 7 + Tailwind v4 · **no CDN, no web fonts** (works fully offline on a LAN) |
+| API contract | `docs/DESIGN-API.md` — 86 endpoints declared / 85 implemented / 1 deliberately not implemented |
+| Tests | pytest **1358** · frontend vitest **320** |
+| Stack | FastAPI · PostgreSQL(pgvector) · Qdrant · React 19 + Vite 7 + Tailwind v4 |
 
-Screenshots use **synthetic demo documents** — see `docs/img/` and the Chinese README for the full tour.
+## Architecture
+
+```text
+React SPA (served by API)
+        │ REST + SSE (Bearer API key + X-PKH-Env)
+        ▼
+API :8010 ──► PostgreSQL (source of truth) + Qdrant (dense / sparse / visual)
+        │                ▲
+        ├── worker ───────┘  ingest, cleanup, reindex, trash jobs
+        └── visual_service :8020  persistent colSmol encoder (optional)
+```
+
+- Tenant filtering has a single entry (`services/common/auth.py`); retrieval has a single implementation
+  (`services/retrieval/`).
+- The default generator is extractive. Configuring an OpenAI-compatible gateway enables `openai_compat`;
+  failures fall back to extractive and keep the `degraded` reason in the response and chat history.
 
 ## Quick start
 
 ```bash
-bash deploy/dev.sh start      # API :8010 + worker + visual service :8020
-bash deploy/dev.sh restart    # after changing backend code
-bash deploy/visual.sh {start|stop|restart|status|logs}   # manage the 2.65 GB visual service alone
-cd web && npm run build       # frontend build is served by the API at http://127.0.0.1:8010
+docker compose -f deploy/docker-compose.yml up -d     # PostgreSQL + Qdrant
+bash deploy/dev.sh start                              # API :8010 + worker + visual :8020
+bash deploy/dev.sh restart                            # after backend changes
+bash deploy/dev.sh stop
+bash deploy/visual.sh start|stop|restart|status|logs  # visual service alone
+curl -s --noproxy '*' http://127.0.0.1:8010/health
+cd web && npm install && npm run build                # served by the API at /
 ```
 
-Contract: [`docs/DESIGN-API.md`](docs/DESIGN-API.md) · frontend: [`web/README.md`](web/README.md) ·
-deploy: [`deploy/README.md`](deploy/README.md).
+- UI: <http://127.0.0.1:8010>
+- Create a user: `uv run python -m services.api.scripts.create_user` (self-registration is off by default; source: `services/api/scripts/create_user.py`)
+- Monitoring / backup: `uv run python deploy/monitor.py`, `bash deploy/backup.sh`, `bash deploy/restore.sh`
 
-Reader-facing guides now live on the docs site:
-<https://docs.hanphone.cn/docs/项目/KnowledgeHub.html> (architecture, ingestion, retrieval & answering,
-data model, tenancy, interfaces, operations & acceptance). This repository keeps only a pointer page
-in [`docs/README.md`](docs/README.md); the code, the tests and the contract remain the source of truth.
+See `deploy/README.md` for deployment, monitoring and cleanup scripts.
 
-## CI vs. full baseline
+## Verification and layout
 
-Hosted CI runs the **infrastructure-free gate** (`bash deploy/ci.sh`): frontend typecheck + unit tests + build,
-API contract coverage, and 443 backend tests that need neither a database, a running server, nor the embedding models —
-the full 1343-test baseline additionally needs PostgreSQL(pgvector), Qdrant and locally cached models
-(model loading is offline by design), so it is run locally.
+```bash
+uv run pytest                         # 1358 tests (local PG / Qdrant / cached models, offline)
+uv run python eval/contract_check.py  # contract coverage 85/86
+cd web && npm test && npm run build   # 320 frontend tests + build
+bash deploy/ci.sh                     # infrastructure-free CI gate
+```
+
+Key directories: `services/` (backend processes and shared core), `web/` (React SPA, see `web/README.md`),
+`docs/DESIGN-API.md` (API contract), `deploy/` (scripts, see `deploy/README.md`), `eval/` and `tests/`.
+
+## Boundaries
+
+- Extractive mode does not summarize; configuring an external LLM sends retrieved text off the machine.
+- The visual service only encodes, binds to localhost, and is not an authorization boundary; when stopped,
+  retrieval still returns 200 with the visual leg marked `skipped`.
+- Table structure extraction covers PDF / CSV / XLSX; DOCX / HTML / PPTX tables remain plain text.
+- No OCR engine; scanned documents go through the visual retrieval path.
+- Object storage is not integrated; blobs live on local disk and are covered by backup/restore.
 
 ## License
 
-Project code is **MIT** ([`LICENSE`](./LICENSE)). Six UI primitives originate from
-[RAGFlow](https://github.com/infiniflow/ragflow) (**Apache-2.0**) and have been restyled for this project — see
-[`web/THIRD-PARTY-NOTICES.md`](./web/THIRD-PARTY-NOTICES.md); the license text is bundled at
-[`web/THIRD-PARTY-LICENSES/Apache-2.0.txt`](./web/THIRD-PARTY-LICENSES/Apache-2.0.txt).
-The chat layout is modelled on [Open WebUI](https://github.com/open-webui/open-webui) (design only — no code copied).
-Interactive primitives use [Radix Primitives](https://www.radix-ui.com/primitives) (MIT) and motion uses [Motion](https://motion.dev/) (MIT).
+Project code is MIT ([`LICENSE`](./LICENSE)). Third-party UI notices and Apache-2.0 text are in
+`web/THIRD-PARTY-NOTICES.md` and `web/THIRD-PARTY-LICENSES/Apache-2.0.txt`.

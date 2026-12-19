@@ -334,7 +334,9 @@ async def search_cross(
         action=ACTION_SEARCH,
         user_id=ctx.user_id,
         api_key_id=ctx.api_key_id,
-        kb_ids=sorted({h.payload.get("kb_id") for h in outcome.items if h.payload.get("kb_id")}),
+        kb_ids=(
+            sorted({h.payload.get("kb_id") for h in outcome.items if h.payload.get("kb_id")})
+        ),
         detail={
             "query": body.query[:200],
             "mode": body.mode,

@@ -99,7 +99,12 @@ def reset() -> dict[str, int | str]:
 
 
 def main() -> int:  # noqa: C901
-    c = httpx.Client(trust_env=False, timeout=120, base_url=BASE)
+    c = httpx.Client(
+        trust_env=False,
+        timeout=120,
+        base_url=BASE,
+        headers={"X-PKH-Env": "test"},
+    )
     stats = reset()
 
     section("0. 前置")

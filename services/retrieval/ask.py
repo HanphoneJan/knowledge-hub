@@ -131,11 +131,20 @@ def to_evidences(hits: list[FusedHit]) -> list[Evidence]:
     """
     uniq: list[FusedHit] = []
     seen: set[tuple[int, int]] = set()
+    seen_text: set[str] = set()
     for h in hits:
         ident = (h.doc_id, h.chunk_index)
         if ident in seen:
             continue
+        # 跨文档/跨库的完全相同正文只保留第一次出现（通常是最高分）——
+        # 同一份文件在多个 KB 各有一份拷贝时，不重复塞进证据与引用。
+        # 只对较长正文去重：极短占位/测试夹具（如"片段0"）不应被误合并。
+        norm = "".join((h.text or "").split())
+        if len(norm) >= 20 and norm in seen_text:
+            continue
         seen.add(ident)
+        if len(norm) >= 20:
+            seen_text.add(norm)
         uniq.append(h)
 
     # 按文档分组、组内按 chunk_index 升序；文档顺序取首次出现
@@ -164,6 +173,12 @@ def to_evidences(hits: list[FusedHit]) -> list[Evidence]:
                 score=h.score,
                 kind=citation_kind(h.kind, visual=LEG_VISUAL in h.legs),
                 locations=h.locations,
+                kb_id=(
+                    int(h.payload["kb_id"])
+                    if isinstance(h.payload.get("kb_id"), (int, str))
+                    and str(h.payload.get("kb_id")).isdigit()
+                    else None
+                ),
                 # D36：与 /search 用**同一份**实现（types.thumb_url_for）
                 thumb_url=thumb_url_for(h),
                 legs=list(h.legs),
@@ -223,13 +238,15 @@ async def prepare(
             session, ctx, query, kb_id=kb_id, top_k=top_k,
             rerank_model=(await _kb_rerank_model(session, kb_id)) if kb_id is not None else None,
         )
+    evidences = to_evidences(outcome.items)
+    await _fill_source_attribution(session, evidences)
     return AskPlan(
         question=question,
         kb_id=kb_id,
         kb_ids=kb_ids,
         session_id=session_id,
         outcome=outcome,
-        evidences=to_evidences(outcome.items),
+        evidences=evidences,
         generator=get_generator(
             provider,
             # 🔑 D170：从库里读外部 LLM 配置（页面可配）。显式给了 provider
@@ -290,7 +307,32 @@ def _evidence_payload(ev: Evidence) -> dict:
         "text": ev.text,
         "locations": ev.locations,
         "thumb_url": ev.thumb_url,
+        "kb_id": ev.kb_id,
+        "kb_name": ev.kb_name,
+        "owner_name": ev.owner_name,
     }
+
+
+async def _fill_source_attribution(session: AsyncSession, evidences: list[Evidence]) -> None:
+    """给证据补上来源知识库名与所有者显示名（引用卡片展示，防「我的」误认）。"""
+    from sqlalchemy import select
+
+    from ..common.models import KnowledgeBase, User
+
+    kb_ids = {e.kb_id for e in evidences if e.kb_id is not None}
+    if not kb_ids:
+        return
+    rows = (
+        await session.execute(
+            select(KnowledgeBase.id, KnowledgeBase.name, User.display_name)
+            .outerjoin(User, User.id == KnowledgeBase.created_by)
+            .where(KnowledgeBase.id.in_(sorted(kb_ids)))
+        )
+    ).all()
+    info = {int(kid): (name or "", owner or "") for kid, name, owner in rows}
+    for e in evidences:
+        if e.kb_id is not None:
+            e.kb_name, e.owner_name = info.get(e.kb_id, ("", ""))
 
 
 def _gen(plan: AskPlan):
@@ -330,6 +372,8 @@ async def stream_answer(
 
     # ② delta
     chunks: list[str] = []
+    #: 实际产出答案的生成器（外部生成器失败并干净降级时改记 extractive）。
+    used_generator = plan.generator.name
     #: 外部生成器失败时的降级说明（如实回传，不把"降级"伪装成"正常"）。
     degraded: str | None = None
     # D197 拒答：证据质量 = none 且生成器**不是**抽取式 ⇒ 直接拒答，不调 LLM。
@@ -366,6 +410,7 @@ async def stream_answer(
             degraded = f"{type(exc).__name__}: {exc}"[:200]
             if not chunks:
                 # 还没有任何增量流出 ⇒ 干净地重跑一次抽取式。
+                used_generator = "extractive"
                 async for piece in ExtractiveGenerator().stream(
                     plan.question, plan.evidences, plan.history
                 ):
@@ -387,14 +432,21 @@ async def stream_answer(
 
     # ③ 引用校验 + 落库 + done
     citations, dangling = parse_citations(answer, len(plan.evidences))
-    sid = await _persist(plan, ctx, answer, citations)
+    sid = await _persist(
+        plan,
+        ctx,
+        answer,
+        citations,
+        generator=used_generator,
+        degraded=degraded,
+    )
     yield _sse(
         "done",
         {
             "citations": citations,
             "elapsed_ms": int((time.perf_counter() - t0) * 1000),
             "retrieval_ms": plan.outcome.total_ms,
-            "generator": plan.generator.name,
+            "generator": used_generator,
             # 外部生成器失败并降级为抽取式时的原因（未降级为 null）。
             # ⚠️ 不是错误码：这一轮**仍然成功**，只是答案来自抽取式。
             "degraded": degraded,
@@ -422,7 +474,13 @@ async def stream_answer(
 
 
 async def _persist(
-    plan: AskPlan, ctx: UserContext, answer: str, citations: list[int]
+    plan: AskPlan,
+    ctx: UserContext,
+    answer: str,
+    citations: list[int],
+    *,
+    generator: str | None = None,
+    degraded: str | None = None,
 ) -> int:
     """把这一轮问答写进 `chat_sessions` / `chat_messages`（D7 多轮）。返回会话 id。
 
@@ -435,6 +493,7 @@ async def _persist(
                 kb_id=plan.kb_id,
                 kb_ids=plan.kb_ids,
                 user_id=ctx.user_id,
+                env=ctx.data_env,
                 # 用问题做会话标题（前端可改，契约 §7 有 PATCH /sessions/{id}）
                 title=(plan.question or "").strip().replace("\n", " ")[:80] or None,
             )
@@ -449,6 +508,8 @@ async def _persist(
                     role="assistant",
                     content=answer,
                     citations=citations or None,
+                    generator=generator,
+                    degraded=degraded,
                 ),
             ]
         )

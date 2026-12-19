@@ -344,3 +344,6 @@ def test_successful_login_does_not_consume_the_budget():
     #   那件事，用 `all(not v)` 表达才准确）。
     hits = {k: v for k, v in rl._buckets.items() if v}
     assert hits == {}, f"成功登录竟然也记录了失败：{hits}"
+    # 清场：这个测试账号只用于验证登录限流，别留在库里。
+    with sync_session_scope() as s:
+        s.execute(User.__table__.delete().where(User.email == email))

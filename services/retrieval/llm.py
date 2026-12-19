@@ -226,6 +226,10 @@ class Evidence:
     locations: list[dict[str, Any]] | None = None
     date: str = ""
     thumb_url: str | None = None
+    #: 来源库与所有者（引用展示用；避免把别人的文档当成「我的」）。
+    kb_id: int | None = None
+    kb_name: str = ""
+    owner_name: str = ""
     #: 命中它的腿与排名，`/search/debug` 用
     legs: list[str] = field(default_factory=list)
     ranks: dict[str, int] = field(default_factory=dict)

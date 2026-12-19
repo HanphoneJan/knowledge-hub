@@ -60,6 +60,8 @@ PURE_TESTS=(
   tests/test_rewrite.py
   # 证据质量判定（拒答信号，D197）
   tests/test_quality.py
+  # 生产/测试数据环境隔离（纯逻辑 + SQL 编译，D208）
+  tests/test_data_env.py
   # 证据组装顺序（上下文工程，D198）
   tests/test_ask_evidence_order.py
   # 外部生成器失败 → 降级抽取式，不 500（D205）

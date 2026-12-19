@@ -72,6 +72,9 @@ MUST_AUDIT_ACTION: dict[tuple[str, str], str] = {
     ("services/api/routers/ask.py", "ask_preview"): "ACTION_SEARCH",
     ("services/api/routers/mcp.py", "mcp_endpoint"): "ACTION_MCP_CALL",
     ("services/api/routers/a2a.py", "a2a_tasks"): "ACTION_A2A_CALL",
+    ("services/api/routers/imports.py", "import_chat"): "ACTION_UPLOAD",
+    ("services/api/routers/imports.py", "import_dir"): "ACTION_UPLOAD",
+    ("services/api/routers/documents.py", "upload_documents"): "ACTION_UPLOAD",
 }
 
 #: **必须**记审计的端点实现（`(文件, 函数名)`）。
@@ -89,6 +92,7 @@ MUST_AUDIT: list[tuple[str, str]] = [
     # 导入（"谁往库里塞了东西"）与外部集成
     ("services/api/routers/imports.py", "import_chat"),
     ("services/api/routers/imports.py", "import_dir"),
+    ("services/api/routers/documents.py", "upload_documents"),
     ("services/api/routers/mcp.py", "mcp_endpoint"),
     ("services/api/routers/a2a.py", "a2a_tasks"),
 ]

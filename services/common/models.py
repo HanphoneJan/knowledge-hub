@@ -215,6 +215,10 @@ class KnowledgeBase(Base):
     visibility: Mapped[str] = mapped_column(
         Text, default="private", nullable=False
     )
+    #: 数据环境：production（默认）/ test。QA / 检索范围均按当前环境过滤。
+    env: Mapped[str] = mapped_column(
+        Text, default="production", nullable=False, server_default="production"
+    )
     source_kind: Mapped[str] = mapped_column(Text, default="file", nullable=False)
     embed_model: Mapped[str] = mapped_column(Text, nullable=False)
     chunk_size: Mapped[int] = mapped_column(Integer, default=500, nullable=False)
@@ -275,6 +279,7 @@ class KnowledgeBase(Base):
             name="ck_kb_chunk_strategy",
         ),
         Index("ix_kb_ws_alive", "workspace_id", postgresql_where="deleted_at IS NULL"),
+        Index("ix_kb_env", "env"),
     )
 
 
@@ -759,6 +764,10 @@ class ChatSession(Base):
     )
     #: D163：这次会话的检索范围（库 id 列表）。`None` = 全部有权限的库。
     kb_ids: Mapped[list[int] | None] = mapped_column(JSONB)
+    #: 会话所属数据环境（production / test），与当前请求环境不一致时不可见。
+    env: Mapped[str] = mapped_column(
+        Text, default="production", nullable=False, server_default="production"
+    )
     # 问答记录是个人私产，用户没了就跟着没
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False
@@ -776,7 +785,10 @@ class ChatSession(Base):
         back_populates="session", cascade="all, delete-orphan"
     )
 
-    __table_args__ = (Index("ix_session_kb", "kb_id"),)
+    __table_args__ = (
+        Index("ix_session_kb", "kb_id"),
+        Index("ix_session_env", "env"),
+    )
 
 
 class ChatMessage(Base):
@@ -790,6 +802,10 @@ class ChatMessage(Base):
     content: Mapped[str] = mapped_column(Text, nullable=False)
     # 引用的 chunk id 列表，便于回看当时依据了什么
     citations: Mapped[list[int] | None] = mapped_column(ARRAY(BigInteger))
+    #: 这一轮实际使用的生成器（extractive / openai_compat；历史消息可回看）。
+    generator: Mapped[str | None] = mapped_column(Text)
+    #: 外部生成器失败降级为抽取式时的原因（未降级为 NULL）。
+    degraded: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[dt.datetime] = mapped_column(TIMESTAMP, 
         default=utcnow, nullable=False
     )

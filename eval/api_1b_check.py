@@ -119,7 +119,12 @@ def _expose_docs_setting() -> bool:
 
 def main() -> int:
     # trust_env=False：本机有代理，会把内网请求送出去
-    c = httpx.Client(trust_env=False, timeout=30, base_url=BASE)
+    c = httpx.Client(
+        trust_env=False,
+        timeout=30,
+        base_url=BASE,
+        headers={"X-PKH-Env": "test"},
+    )
 
     _wipe_test_data()
 

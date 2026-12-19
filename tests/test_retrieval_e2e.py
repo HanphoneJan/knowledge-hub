@@ -236,6 +236,9 @@ def _unregister(chunk_tokens: list[list[str]]) -> None:
 def corpus():
     if not _qdrant_alive():
         pytest.skip("Qdrant 不在线")
+    # 前面的异步测试可能在 conftest 的 loop 上建过连接池；本模块用独立 `_LOOP`，
+    # 先丢弃旧引擎（置 None，延迟到本 loop 重建），避免 asyncpg 跨 loop 报错。
+    dispose_engines()
     c = _build_corpus()
     try:
         yield c

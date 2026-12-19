@@ -310,9 +310,14 @@ def _parse_xlsx(path: Path, size: int, overlap: int) -> list[Chunk]:
        中间有空单元格时列会错位 —— 表头 3 列、值却是另一个 3 列）；
     2. **chunk 文本带工作表名**，多 sheet 文档能分清来源。
     """
+    import io
+
     import openpyxl
 
-    wb = openpyxl.load_workbook(str(path), read_only=True, data_only=True)
+    # 内容寻址 blob 路径没有扩展名：openpyxl 按文件名后缀拒绝，必须传文件对象。
+    with path.open("rb") as fh:
+        payload = io.BytesIO(fh.read())
+    wb = openpyxl.load_workbook(payload, read_only=True, data_only=True)
     out: list[Chunk] = []
     try:
         for ws in wb.worksheets:

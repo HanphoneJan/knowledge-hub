@@ -164,7 +164,12 @@ def _mcp_key(purge_users):
 
     import httpx
 
-    c = httpx.Client(base_url="http://127.0.0.1:8010", trust_env=False, timeout=30)
+    c = httpx.Client(
+        base_url="http://127.0.0.1:8010",
+        trust_env=False,
+        timeout=30,
+        headers={"X-PKH-Env": "test"},
+    )
     # 🔴 **这个 fixture 要一个真在跑的 API**（它用真注册链路换 Key，不是 TestClient）。
     #   所以：连不上就 `skip`，**不能**让它抛 ConnectError ——
     #   抛出去会把同模块里那一堆纯单测（`validate_args` 一族）一起连坐成 ERROR，

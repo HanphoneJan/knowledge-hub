@@ -149,11 +149,13 @@ async def list_kb(
     if not rows:
         return []
     doc_counts, chunk_counts = await _kb_aggregate_counts(session, [r.id for r in rows])
+    default_ids = ctx.default_scope_ids()
     return [
         KbListItem(
             **KbOut.model_validate(r).model_dump(),
             doc_count=doc_counts.get(r.id, 0),
             chunk_count=chunk_counts.get(r.id, 0),
+            default_included=r.id in default_ids,
         )
         for r in rows
     ]
@@ -217,6 +219,7 @@ async def create_kb(
         name=req.name,
         description=req.description,
         visibility=req.visibility,
+        env=ctx.data_env,
         source_kind=req.source_kind,
         embed_model=get_settings().text_embed_model,  # D22：全局统一，不可按 KB 改
         chunk_size=req.chunk_size,

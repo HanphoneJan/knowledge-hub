@@ -10,6 +10,8 @@ import { PageSpinner } from "../components/ui/spinner";
 import { Sheet, SheetContent } from "../components/ui/sheet";
 import { TooltipProvider } from "../components/ui/tooltip";
 import { useMediaQuery } from "../app/scope";
+import { useAuth } from "../app/auth";
+import { setDataEnv, useDataEnv } from "../app/dataEnv";
 import { cn } from "../lib/cn";
 import { ChatSide } from "./ChatSide";
 import { IconRail } from "./IconRail";
@@ -34,8 +36,15 @@ export function AppShell() {
   const { pathname } = useLocation();
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const [navOpen, setNavOpen] = React.useState(false);
+  const { isSuperadmin } = useAuth();
+  const dataEnv = useDataEnv();
 
   const zone = zoneOf(pathname);
+
+  // 普通用户永远只能处于生产环境（例如角色被降级后）。
+  React.useEffect(() => {
+    if (!isSuperadmin && dataEnv !== "production") setDataEnv("production");
+  }, [isSuperadmin, dataEnv]);
 
   React.useEffect(() => {
     setNavOpen(false);
@@ -68,6 +77,14 @@ export function AppShell() {
         )}
 
         <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden outline-none">
+          {dataEnv === "test" && (
+            <div
+              role="status"
+              className="flex shrink-0 items-center justify-center gap-2 bg-state-warning-5 px-3 py-1.5 text-2xs font-medium text-state-warning"
+            >
+              测试环境 · 当前只显示测试数据，不会影响生产内容
+            </div>
+          )}
           <React.Suspense fallback={<PageSpinner label="正在打开页面…" />}>
             <Outlet />
           </React.Suspense>

@@ -122,6 +122,8 @@ export interface Kb {
   name: string;
   description: string | null;
   visibility: Visibility;
+  /** 数据环境：production（默认）/ test。 */
+  env?: "production" | "test";
   source_kind: SourceKind;
   embed_model: string;
   chunk_size: number;
@@ -152,6 +154,8 @@ export interface Kb {
   /** `GET /kb` 列表项（KbListItem）附带的聚合计数；详情里为必填（见 KbDetail）。 */
   doc_count?: number;
   chunk_count?: number;
+  /** 是否属于「全部库」的默认检索范围（超管看到的他人私有库为 false）。 */
+  default_included?: boolean;
   /**
    * D129：软删时间。**只有回收站列表里非空**。
    *
@@ -434,12 +438,15 @@ export interface SessionMessage {
   role: string;
   content: string;
   citations?: number[];
+  generator?: string | null;
+  degraded?: string | null;
   created_at?: string;
 }
 
 export interface SessionDetail {
   id: number;
   kb_id: number;
+  env?: "production" | "test";
   title: string | null;
   messages: SessionMessage[];
 }
@@ -576,6 +583,9 @@ export interface SourceItem {
   text: string;
   locations: Location[] | null;
   thumb_url: string | null;
+  kb_id?: number | null;
+  kb_name?: string;
+  owner_name?: string;
 }
 
 /** SSE `event: done`。 */

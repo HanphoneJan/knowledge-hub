@@ -67,6 +67,8 @@ export function useAsk(
               dangling: done.dangling_citations,
               elapsedMs: done.elapsed_ms,
               generator: done.generator,
+              degraded: done.degraded ?? null,
+              quality: done.quality ?? null,
             });
             ctrlRef.current = null;
             setBusy(false);
@@ -116,7 +118,13 @@ export function useAsk(
 
 /** 历史消息 → Turn（`history: true`：角标不可核验，见 `types.ts`）。 */
 export function historyTurns(
-  messages: Array<{ role: string; content: string; citations?: number[] }>,
+  messages: Array<{
+    role: string;
+    content: string;
+    citations?: number[];
+    generator?: string | null;
+    degraded?: string | null;
+  }>,
 ): Turn[] {
   return messages.map((m, i) => ({
     key: `h-${i}`,
@@ -124,6 +132,8 @@ export function historyTurns(
     content: m.content,
     status: "done" as const,
     citations: m.citations,
+    generator: m.generator ?? undefined,
+    degraded: m.degraded ?? null,
     history: true,
   }));
 }

@@ -15,6 +15,7 @@ import * as React from "react";
 
 import { api } from "../lib/api";
 import { clearAuth, getUser, getToken, saveAuth, type StoredUser } from "../lib/auth";
+import { setDataEnv } from "./dataEnv";
 import { Keys } from "./queryKeys";
 
 interface AuthValue {
@@ -77,6 +78,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = React.useCallback(() => {
     clearAuth();
+    setDataEnv("production");
     setToken(null);
     setUser(null);
     qc.clear();

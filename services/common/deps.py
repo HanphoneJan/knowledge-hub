@@ -13,7 +13,9 @@ from fastapi import Depends, Header, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .auth import UserContext, assert_kb_access, load_user_context
+from .data_env import parse_data_env
 from .db import get_async_sessionmaker
+from .errors import InvalidRequest
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:
@@ -35,10 +37,12 @@ async def get_current_user(
     request: Request,
     session: DbSession,
     authorization: Annotated[str | None, Header()] = None,
+    x_pkh_env: Annotated[str | None, Header()] = None,
 ) -> UserContext:
     """校验 Bearer Token 并推导权限范围。
 
     注意：**请求体里不接受任何租户字段**，一切从登录态推导（D8）。
+    数据环境由 `X-PKH-Env` 指定，缺省 = production，非法值 = 400。
     """
     if not authorization:
         from .errors import InvalidToken
@@ -51,7 +55,11 @@ async def get_current_user(
 
         raise InvalidToken("Authorization 格式应为 'Bearer <api_key>'")
 
-    return await load_user_context(session, token.strip())
+    try:
+        data_env = parse_data_env(x_pkh_env)
+    except ValueError as exc:
+        raise InvalidRequest(str(exc)) from exc
+    return await load_user_context(session, token.strip(), data_env=data_env)
 
 
 CurrentUser = Annotated[UserContext, Depends(get_current_user)]

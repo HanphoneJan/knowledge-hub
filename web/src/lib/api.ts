@@ -11,6 +11,7 @@
  */
 
 import { clearAuth, getToken } from "./auth";
+import { dataEnvHeaders } from "../app/dataEnv";
 import type { PurgeResp } from "./trash";
 import type {
   AdminUser,
@@ -94,7 +95,7 @@ export class ApiError extends Error {
 
 function authHeaders(): Record<string, string> {
   const token = getToken();
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  return token ? { Authorization: `Bearer ${token}`, ...dataEnvHeaders() } : {};
 }
 
 async function toApiError(res: Response): Promise<ApiError> {

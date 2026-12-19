@@ -127,6 +127,18 @@ function AssistantBlock({
           </div>
         )}
 
+        {turn.degraded && (
+          <div
+            role="status"
+            className="mt-2 flex items-start gap-2 rounded-xl bg-state-warning-5 px-3 py-2 text-2xs text-state-warning"
+          >
+            <AlertTriangle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+            <span className="min-w-0 flex-1 break-words">
+              外部大模型不可用，本轮已降级为原文摘录（{turn.degraded}）
+            </span>
+          </div>
+        )}
+
         {turn.status === "done" && (
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {citations.length > 0 && (
@@ -149,8 +161,12 @@ function AssistantBlock({
               </Badge>
             )}
             {turn.generator && (
-              <Badge variant="secondary" size="sm">
-                {turn.generator}
+              <Badge variant="secondary" size="sm" title={turn.generator}>
+                {turn.generator === "openai_compat"
+                  ? "外部大模型"
+                  : turn.generator === "extractive"
+                    ? "原文摘录"
+                    : turn.generator}
               </Badge>
             )}
             {turn.elapsedMs != null && (

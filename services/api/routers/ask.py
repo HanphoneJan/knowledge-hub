@@ -157,7 +157,7 @@ async def ask_cross(
         action=ACTION_ASK,
         user_id=ctx.user_id,
         api_key_id=ctx.api_key_id,
-        kb_ids=sorted(scope) if scope is not None else sorted(ctx.readable_kb_ids),
+        kb_ids=sorted(scope) if scope is not None else sorted(ctx.default_scope_ids()),
         detail={
             "question": body.question[:200],
             "retrieval_query": plan.retrieval_query[:200],
@@ -193,7 +193,11 @@ async def _load_own_session(session, ctx, session_id: int):
             )
         )
     ).scalar_one_or_none()
-    if row is None or row.user_id != ctx.user_id:
+    if (
+        row is None
+        or row.user_id != ctx.user_id
+        or getattr(row, "env", "production") != ctx.data_env
+    ):
         raise InvalidRequest("会话不存在或不属于当前用户")
     return row
 
@@ -216,7 +220,12 @@ async def _assert_session(session, ctx, kb_id: int, session_id: int) -> None:
             )
         )
     ).scalar_one_or_none()
-    if row is None or row.user_id != ctx.user_id or row.kb_id != kb_id:
+    if (
+        row is None
+        or row.user_id != ctx.user_id
+        or row.kb_id != kb_id
+        or getattr(row, "env", "production") != ctx.data_env
+    ):
         # 与"不存在"同一个错误码（fail-closed，§0.4）
         raise InvalidRequest("会话不存在或不属于当前知识库")
 

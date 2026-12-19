@@ -14,6 +14,7 @@ import { cn } from "../lib/cn";
 export function ScopePicker() {
   const { kbs, kbsLoading, scope, setScope, toggle, isSelected, all, label } = useScope();
   const [open, setOpen] = React.useState(false);
+  const defaultCount = kbs.filter((k) => k.default_included !== false).length;
 
   return (
     <div className="border-b border-border-button p-2.5">
@@ -47,8 +48,8 @@ export function ScopePicker() {
             )}
           >
             <CheckBox on={all} />
-            <span className="min-w-0 flex-1 truncate">全部可见知识库</span>
-            <span className="text-2xs text-text-secondary">{kbs.length}</span>
+            <span className="min-w-0 flex-1 truncate">全部库（默认范围）</span>
+            <span className="text-2xs text-text-secondary">{defaultCount}</span>
           </button>
           {kbsLoading && <div className="px-2 py-1.5 text-2xs text-text-secondary">正在加载…</div>}
           {!kbsLoading && kbs.length === 0 && (
@@ -68,6 +69,11 @@ export function ScopePicker() {
             >
               <CheckBox on={isSelected(k.id)} />
               <span className="min-w-0 flex-1 truncate">{k.name}</span>
+              {k.default_included === false && (
+                <span className="shrink-0 text-2xs text-text-primary" title="他人私有库，默认检索范围不包含">
+                  仅手动选
+                </span>
+              )}
               <span className="shrink-0 text-2xs text-text-secondary">{k.source_kind}</span>
             </button>
           ))}

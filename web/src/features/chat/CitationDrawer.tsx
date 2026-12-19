@@ -122,6 +122,11 @@ export function CitationDrawer({
           <div className="mt-3 flex flex-col gap-3 border-t border-border-button pt-3">
             <div className="flex flex-wrap items-center gap-2 text-2xs text-text-secondary">
               <span className="truncate">{current.title || `文档 #${current.doc_id}`}</span>
+              {current.kb_name && (
+                <span>
+                  · 来自「{current.kb_name}」{current.owner_name ? `（${current.owner_name}）` : ""}
+                </span>
+              )}
               <span>· chunk #{current.chunk_index}</span>
               {sourceDate(current) && <span>· {sourceDate(current)}</span>}
               <span>· score {current.score.toFixed(4)}</span>

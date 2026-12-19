@@ -26,6 +26,7 @@
 
 import { API_BASE, ApiError, errText } from "./api";
 import { getToken } from "./auth";
+import { dataEnvHeaders } from "../app/dataEnv";
 import type { SourceItem } from "../types/api";
 
 export interface SseHandlers {
@@ -41,6 +42,10 @@ export interface DoneEvent {
   elapsed_ms: number;
   retrieval_ms: number;
   generator: string;
+  /** 外部生成器失败降级为抽取式时的原因（未降级为 null）。 */
+  degraded?: string | null;
+  /** D197：证据质量。 */
+  quality?: { level: string; reason: string; max_legs: number } | null;
   dangling_citations: number[];
   session_id: number;
   /**
@@ -77,6 +82,7 @@ export function askStream(
         headers: {
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...dataEnvHeaders(),
           Accept: "text/event-stream",
         },
         body: JSON.stringify({ stream: true, top_k: 8, kb_ids: kbIds, ...body }),

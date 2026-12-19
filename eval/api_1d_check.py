@@ -144,7 +144,12 @@ def _audit_rows(c, h, ws_id: int, action: str) -> list:
 
 
 def main() -> int:  # noqa: C901
-    c = httpx.Client(trust_env=False, timeout=180, base_url=BASE)
+    c = httpx.Client(
+        trust_env=False,
+        timeout=180,
+        base_url=BASE,
+        headers={"X-PKH-Env": "test"},
+    )
     stats = reset()
 
     section("0. 前置")

@@ -42,7 +42,11 @@ async def _load_session(session, ctx, session_id: int) -> ChatSession:
             )
         )
     ).scalar_one_or_none()
-    if row is None or row.user_id != ctx.user_id:
+    if (
+        row is None
+        or row.user_id != ctx.user_id
+        or getattr(row, "env", "production") != ctx.data_env
+    ):
         raise ResourceNotFound(detail={"session_id": session_id})
     return row
 
@@ -63,6 +67,7 @@ async def list_sessions(
             ChatSession.kb_id == kb_id,
             # ⚠️ 会话是个人私产：只看自己的（即使 KB 是公共的）
             ChatSession.user_id == ctx.user_id,
+            ChatSession.env == ctx.data_env,
             ChatSession.deleted_at.is_(None),
         )
         .order_by(ChatSession.updated_at.desc()),
@@ -85,7 +90,9 @@ async def create_session(
     session: DbSession,
 ) -> SessionOut:
     await assert_kb_access(session, ctx, kb_id)
-    row = ChatSession(kb_id=kb_id, user_id=ctx.user_id, title=body.title)
+    row = ChatSession(
+        kb_id=kb_id, user_id=ctx.user_id, title=body.title, env=ctx.data_env
+    )
     session.add(row)
     await session.flush()
     return SessionOut.model_validate(row)
@@ -106,6 +113,7 @@ async def list_my_sessions(
     """
     stmt = select(ChatSession).where(
         ChatSession.user_id == ctx.user_id,
+        ChatSession.env == ctx.data_env,
         ChatSession.deleted_at.is_(None),
     )
     if kb_id is not None:
@@ -127,11 +135,18 @@ async def create_my_session(
     ctx: CurrentUser,
     session: DbSession,
 ) -> SessionOut:
+    if body.kb_ids is not None:
+        unknown = [i for i in body.kb_ids if i not in ctx.readable_kb_ids]
+        if unknown:
+            from ...common.errors import InvalidRequest
+
+            raise InvalidRequest(f"kb_ids 包含不可访问的库：{unknown}")
     row = ChatSession(
         user_id=ctx.user_id,
         kb_id=(body.kb_ids[0] if body.kb_ids else None),
         kb_ids=body.kb_ids,
         title=body.title,
+        env=ctx.data_env,
     )
     session.add(row)
     await session.flush()
@@ -162,6 +177,8 @@ async def get_session(
                 "role": m.role,
                 "content": m.content,
                 "citations": m.citations,
+                "generator": m.generator,
+                "degraded": m.degraded,
                 "created_at": m.created_at,
             }
             for m in msgs
