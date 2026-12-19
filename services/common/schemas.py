@@ -374,6 +374,18 @@ class KbOut(BaseModel):
     deleted_at: dt.datetime | None = None
 
 
+class KbListItem(KbOut):
+    """`GET /kb` 列表项：在 `KbOut` 上附带当前有效文档 / 片段聚合计数。
+
+    🔑 列表页卡片要显示「N 份文档 · M 个片段」，但详情端点按 id 逐个请求
+    36 次不可取；直接在列表查询里按 kb_id 聚合一次（两条 GROUP BY）。
+    口径与 `GET /kb/{id}` 一致：只算 `is_current` 且未软删的文档。
+    """
+
+    doc_count: int = 0
+    chunk_count: int = 0
+
+
 class KbDetail(KbOut):
     doc_count: int = 0
     chunk_count: int = 0
@@ -771,6 +783,7 @@ __all__ = [
     "ImportResp",
     "JobOut",
     "KbDetail",
+    "KbListItem",
     "KbOut",
     "LoginResp",
     "MemberOut",

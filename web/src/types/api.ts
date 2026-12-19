@@ -143,6 +143,9 @@ export interface Kb {
   rerank_model: string | null;
   created_by: number;
   created_at: string;
+  /** `GET /kb` 列表项（KbListItem）附带的聚合计数；详情里为必填（见 KbDetail）。 */
+  doc_count?: number;
+  chunk_count?: number;
   /**
    * D129：软删时间。**只有回收站列表里非空**。
    *

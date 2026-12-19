@@ -42,6 +42,7 @@ from ...common.pagination import run_paginated
 from ...common.schemas import (
     CreateKbReq,
     KbDetail,
+    KbListItem,
     KbOut,
     PageMeta,
     UpdateKbReq,
@@ -85,7 +86,49 @@ def _visible_kb_filter(ctx, workspace_id: int | None = None):
     return visible_kb_clause(ctx, model=KnowledgeBase, workspace_id=workspace_id)
 
 
-@router.get("", response_model=list[KbOut], summary="我可见的知识库")
+async def _kb_aggregate_counts(
+    session, kb_ids: list[int]
+) -> tuple[dict[int, int], dict[int, int]]:
+    """按 kb_id 聚合「当前有效文档数」与「片段数」（列表页用）。
+
+    ⚠️ 口径必须与 `GET /kb/{id}` 一致：只算 `is_current` 且未软删的文档；
+    旧版本（覆盖式更新后进回收站）与非当前行不能算进去，否则数字虚增。
+    """
+    if not kb_ids:
+        return {}, {}
+    doc_counts = {
+        int(kb_id): int(n)
+        for kb_id, n in (
+            await session.execute(
+                select(Document.kb_id, func.count(Document.id))
+                .where(
+                    Document.kb_id.in_(kb_ids),
+                    Document.is_current.is_(True),
+                    Document.deleted_at.is_(None),
+                )
+                .group_by(Document.kb_id)
+            )
+        ).all()
+    }
+    chunk_counts = {
+        int(kb_id): int(n)
+        for kb_id, n in (
+            await session.execute(
+                select(Document.kb_id, func.count(Chunk.id))
+                .join(Document, Document.id == Chunk.doc_id)
+                .where(
+                    Document.kb_id.in_(kb_ids),
+                    Document.is_current.is_(True),
+                    Document.deleted_at.is_(None),
+                )
+                .group_by(Document.kb_id)
+            )
+        ).all()
+    }
+    return doc_counts, chunk_counts
+
+
+@router.get("", response_model=list[KbListItem], summary="我可见的知识库")
 async def list_kb(
     session: DbSession,
     ctx: CurrentUser,
@@ -93,7 +136,7 @@ async def list_kb(
     visibility: str | None = None,
     page: int = 1,
     page_size: int = 50,
-) -> list[KbOut]:
+) -> list[KbListItem]:
     stmt = select(KnowledgeBase).where(
         KnowledgeBase.deleted_at.is_(None),
         _visible_kb_filter(ctx, workspace_id),
@@ -103,7 +146,17 @@ async def list_kb(
     rows, _ = await run_paginated(
         session, stmt.order_by(KnowledgeBase.created_at), page, page_size
     )
-    return [KbOut.model_validate(r) for r in rows]
+    if not rows:
+        return []
+    doc_counts, chunk_counts = await _kb_aggregate_counts(session, [r.id for r in rows])
+    return [
+        KbListItem(
+            **KbOut.model_validate(r).model_dump(),
+            doc_count=doc_counts.get(r.id, 0),
+            chunk_count=chunk_counts.get(r.id, 0),
+        )
+        for r in rows
+    ]
 
 
 @router.get(

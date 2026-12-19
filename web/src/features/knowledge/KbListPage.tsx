@@ -5,7 +5,7 @@
  * 不为观感编造数字，真实统计在详情页。
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, BookText, Clock, Plus, Scissors, Search } from "lucide-react";
+import { ArrowUpRight, BookText, Clock, FileText, Layers, Plus, Scissors, Search } from "lucide-react";
 import * as React from "react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -183,6 +183,19 @@ function KbCard({ kb }: { kb: Kb }) {
       <p className="line-clamp-2 min-h-[2.5rem] text-13 leading-relaxed text-text-secondary">
         {kb.description?.trim() || "暂无描述"}
       </p>
+
+      {kb.doc_count != null && kb.chunk_count != null && (
+        <div className="flex items-center gap-4 text-13 text-text-secondary">
+          <span className="inline-flex items-center gap-1.5">
+            <FileText aria-hidden="true" className="size-4 text-text-disabled" />
+            <strong className="font-semibold text-text-primary">{kb.doc_count}</strong> 份文档
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Layers aria-hidden="true" className="size-4 text-text-disabled" />
+            <strong className="font-semibold text-text-primary">{kb.chunk_count}</strong> 个片段
+          </span>
+        </div>
+      )}
 
       <div className="mt-auto flex flex-wrap items-center gap-1.5">
         <VisibilityBadge v={kb.visibility} size="sm" />

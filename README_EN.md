@@ -25,7 +25,7 @@ Ships an **MCP** server (for AI clients) and an **A2A** agent (for other agents)
 | | |
 |---|---|
 | API contract | **82** endpoints declared / 81 implemented / 1 deliberately not implemented — checked by `eval/contract_check.py` (paths, methods, **query-param surface**) |
-| Tests | pytest **1335** · frontend vitest **320** · three acceptance suites (138 / 218 / 199) |
+| Tests | pytest **1337** · frontend vitest **320** · three acceptance suites (138 / 218 / 199) |
 | Retrieval | RRF fusion of dense (bge-small-zh) · self-implemented BM25 · trigram · **visual** (colSmol late-interaction multi-vector MaxSim) |
 | Frontend | React 19 + Vite 7 + Tailwind v4 · **no CDN, no web fonts** (works fully offline on a LAN) |
 
@@ -52,7 +52,7 @@ in [`docs/README.md`](docs/README.md); the code, the tests and the contract rema
 
 Hosted CI runs the **infrastructure-free gate** (`bash deploy/ci.sh`): frontend typecheck + unit tests + build,
 API contract coverage, and 443 backend tests that need neither a database, a running server, nor the embedding models —
-the full 1335-test baseline additionally needs PostgreSQL(pgvector), Qdrant and locally cached models
+the full 1337-test baseline additionally needs PostgreSQL(pgvector), Qdrant and locally cached models
 (model loading is offline by design), so it is run locally.
 
 ## License

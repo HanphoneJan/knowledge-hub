@@ -190,6 +190,10 @@ DELETE /api/v1/kb/{id}              → 软删除（其下文档一并进回收�
 POST   /api/v1/kb/{id}/restore      → 撤销软删除，**连带恢复那次删掉的文档**并重新摄取
 GET    /api/v1/kb/trash             → 回收站列表（裸数组 KbOut，**按删除时间倒序**）
 
+// 🔑 `GET /kb` 的列表项模型是 `KbListItem`（继承 `KbOut`），额外带
+//   `doc_count` / `chunk_count` 两个聚合计数（只算 is_current 且未软删的文档/片段），
+//   供列表卡片直接展示；其它返回 `KbOut` 的端点不含这两个字段。
+
 // 🔑 `GET /kb/{id}` 的 `stale_strategy_docs` = 还停在**旧切分策略**的当前文档数
 //   （文档摄取时记在 `documents.quality.strategy` 的策略 ≠ 该库当前 `chunk_strategy`）。
 //   改策略只对之后的摄取生效 ⇒ 它是"重摄取欠账"，用于提示"这 N 份可点重解析"。
